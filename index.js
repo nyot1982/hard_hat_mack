@@ -5,15 +5,15 @@ import { createCanvas, loadImage } from 'canvas';
 import pkg from 'wavefile';
 const { WaveFile } = pkg;
 
-let windowWidth = sdl.video.displays [0].geometry.width,//640,
-    windowHeight = sdl.video.displays [0].geometry.height,//400,
+let windowWidth = 640,//sdl.video.displays [0].geometry.width,//640,
+    windowHeight = 400,//sdl.video.displays [0].geometry.height,//400,
     window = sdl.video.createWindow
     (
         {
             title: "Hard Hat Mack",
             width: windowWidth,
             height: windowHeight,
-            fullscreen: true
+            //fullscreen: true
         }
     ),
     canvasWidth = windowWidth,
@@ -57,10 +57,7 @@ let windowWidth = sdl.video.displays [0].geometry.width,//640,
     ],
     pressed =
     {
-        keys:
-        {
-            99: []
-        },
+        keys: [],
         buttons: [],
         axes: []
     },
@@ -84,236 +81,93 @@ let windowWidth = sdl.video.displays [0].geometry.width,//640,
         {
             screen: ["menu"],
             action: "play",
-            keyboard:
-            {
-                keys: [44] // Space
-            },
-            gamepad:
-            {
-                buttons: [],
-                axes: []
-            },
-            joystick:
-            {
-                buttons: [],
-                axes: []
-            }
+            keys: [44], // Space
+            buttons: ["start"],
+            axes: []
         },
         {
             screen: ["menu"],
             action: "config",
-            keyboard:
-            {
-                keys: [40] // Enter
-            },
-            gamepad:
-            {
-                buttons: [],
-                axes: []
-            },
-            joystick:
-            {
-                buttons: [],
-                axes: []
-            }
+            keys: [40], // Enter
+            buttons: ["back"],
+            axes: []
         },
         {
             screen: ["menu"],
             action: "exit",
-            keyboard:
-            {
-                keys: [41] // Esc
-            },
-            gamepad:
-            {
-                buttons: [],
-                axes: []
-            },
-            joystick:
-            {
-                buttons: [],
-                axes: []
-            }
+            keys: [41], // Esc
+            buttons: ["guide"],
+            axes: []
         },
         {
             screen: ["config"],
             action: "edit",
-            keyboard:
-            {
-                keys: [] 
-            },
-            gamepad:
-            {
-                buttons: [],
-                axes: []
-            },
-            joystick:
-            {
-                buttons: [],
-                axes: []
-            }
+            keys: [],
+            buttons: [],
+            axes: []
         },
         {
             screen: ["config"],
             action: "exit",
-            keyboard:
-            {
-                keys: [41] // Esc
-            },
-            gamepad:
-            {
-                buttons: [],
-                axes: []
-            },
-            joystick:
-            {
-                buttons: [],
-                axes: []
-            }
+            keys: [41], // Esc
+            buttons: ["back"],
+            axes: []
         },
         {
             screen: ["game"],
             action: "move_up",
-            keyboard:
-            {
-                keys: [82] // Up
-            },
-            gamepad:
-            {
-                buttons: [7], // RT
-                axes: []
-            },
-            joystick:
-            {
-                buttons: [],
-                axes: [1]
-            }
+            keys: [82], // Up
+            buttons: ["dpadUp"],
+            axes: ["leftStickY"]
         },
         {
             screen: ["game"],
             action: "move_down",
-            keyboard:
-            {
-                keys: [81] // Down
-            },
-            gamepad:
-            {
-                buttons: [6], // LT
-                axes: []
-            },
-            joystick:
-            {
-                buttons: [],
-                axes: [1]
-            }
+            keys: [81], // Down
+            buttons: ["dpadDown"],
+            axes: ["leftStickY"]
         },
         {
             screen: ["game"],
             action: "move_left",
-            keyboard:
-            {
-                keys: [80] // Left
-            },
-            gamepad:
-            {
-                buttons: [7], // RT
-                axes: []
-            },
-            joystick:
-            {
-                buttons: [],
-                axes: [1]
-            }
+            keys: [80], // Left
+            buttons: ["dpadLeft"],
+            axes: ["leftStickX"]
         },
         {
             screen: ["game"],
             action: "move_right",
-            keyboard:
-            {
-                keys: [79] // Right
-            },
-            gamepad:
-            {
-                buttons: [6], // LT
-                axes: []
-            },
-            joystick:
-            {
-                buttons: [],
-                axes: [1]
-            }
+            keys: [79], // Right
+            buttons: ["dpadRight"],
+            axes: ["leftStickX"]
         },
         {
             screen: ["game"],
             action: "jump",
-            keyboard:
-            {
-                keys: [44] // Space
-            },
-            gamepad:
-            {
-                buttons: [0], // A
-                axes: []
-            },
-            joystick:
-            {
-                buttons: [0],
-                axes: []
-            }
+            keys: [44], // Space
+            buttons: ["a"],
+            axes: []
         },
         {
             screen: ["game"],
             action: "drop",
-            keyboard:
-            {
-                keys: [40] // Enter
-            },
-            gamepad:
-            {
-                buttons: [3], // Y
-                axes: []
-            },
-            joystick:
-            {
-                buttons: [1],
-                axes: []
-            }
+            keys: [40], // Enter
+            buttons: ["b"],
+            axes: []
         },
         {
             screen: ["game"],
             action: "pause",
-            keyboard:
-            {
-                keys: [19] // p
-            },
-            gamepad:
-            {
-                buttons: [],
-                axes: []
-            },
-            joystick:
-            {
-                buttons: [],
-                axes: []
-            }
+            keys: [19], // p
+            buttons: ["start"],
+            axes: []
         },
         {
             screen: ["game"],
             action: "exit",
-            keyboard:
-            {
-                keys: [41] // Esc
-            },
-            gamepad:
-            {
-                buttons: [],
-                axes: []
-            },
-            joystick:
-            {
-                buttons: [],
-                axes: []
-            }
+            keys: [41], // Esc
+            buttons: ["back"],
+            axes: []
         }
     ],
     gameArea =
@@ -411,31 +265,29 @@ function JSONstringify (input)
     }
 }
 
-function startControl (id_control, control, bt_type, bt_code, bt_value = 1)
+function startControl (bt_type, bt_code, bt_value = 1)
 {
-    if (!pressed [bt_type][id_control].includes (bt_code) || bt_type == "axes")
+    if (!pressed [bt_type].includes (bt_code) || bt_type == "axes")
     {
-        if (!pressed [bt_type][id_control].includes (bt_code)) pressed [bt_type][id_control].push (bt_code);
-        userActionStart (control, bt_type, bt_code, bt_value);
+        if (!pressed [bt_type].includes (bt_code)) pressed [bt_type].push (bt_code);
+        userActionStart (bt_type, bt_code, bt_value);
     }
 }
 
-function stopControl (id_control, control, bt_type, bt_code)
+function stopControl (bt_type, bt_code)
 {
-    if (pressed [bt_type][id_control].includes (bt_code))
+    if (pressed [bt_type].includes (bt_code))
     {
-        pressed [bt_type][id_control].splice (pressed [bt_type][id_control].indexOf (bt_code), 1);
-        if (gameScreen == "game" && player != null) userActionStop (id_control, control, bt_type, bt_code);
+        pressed [bt_type].splice (pressed [bt_type].indexOf (bt_code), 1);
+        if (gameScreen == "game" && player != null) userActionStop (bt_type, bt_code);
     }
 }
 
-function userActionStart (control, bt_type, bt_code, bt_value)
+function userActionStart (bt_type, bt_code, bt_value)
 {
-    let userAction = null;
-    if (bt_type == null) userAction = userActions.findIndex (action => action.screen.includes (gameScreen) && action [control].includes (bt_code));
-    else userAction = userActions.findIndex (action => action.screen.includes (gameScreen) && action [control][bt_type].includes (bt_code));
+    let userAction = userActions.findIndex (action => action.screen.includes (gameScreen) && action [bt_type].includes (bt_code));
 
-    if (gameScreen == null && control == "keyboard" && bt_code == 41) window.destroy ();
+    if (gameScreen == null && bt_type == "keys" && bt_code == 41) window.destroy ();
     else if (gameScreen == "menu")
     {
         if (userAction > -1)
@@ -465,7 +317,7 @@ function userActionStart (control, bt_type, bt_code, bt_value)
                 if (bt_code != 41)
                 {
                     controls [editKey].code = bt_code;
-                    userActions [editKey + 5].keyboard.keys = [controls [editKey].code];
+                    userActions [editKey + 5].keys = [controls [editKey].code];
                     editKey++;
                     if (editKey == controls.length)
                     {
@@ -491,16 +343,16 @@ function userActionStart (control, bt_type, bt_code, bt_value)
                     gameLoadScreen ("menu");
                 break;
                 case 'move_up':
-                    player.moveY = -bt_value;
+                    player.moveY = (bt_type == "axes" ? bt_value : -1);
                 break;
                 case 'move_down':
-                    player.moveY = bt_value;
+                    player.moveY = (bt_type == "axes" ? bt_value : 1);
                 break;
                  case 'move_left':
-                    player.moveX = -bt_value;
+                    player.moveX = (bt_type == "axes" ? bt_value : -1);
                 break;
                 case 'move_right':
-                    player.moveX = bt_value;
+                    player.moveX = (bt_type == "axes" ? bt_value : 1);
                 break;
                 case 'jump':
                     player.jump = -1;
@@ -512,11 +364,11 @@ function userActionStart (control, bt_type, bt_code, bt_value)
     }
 }
 
-function userActionStop (id_control, control, bt_type, bt_code)
+function userActionStop (bt_type, bt_code)
 {
     let userActionPrev = 0,
         bt_code_prev = 0,
-        userAction = userActions.findIndex (action => action.screen.includes (gameScreen) && action [control][bt_type].includes (bt_code));
+        userAction = userActions.findIndex (action => action.screen.includes (gameScreen) && action [bt_type].includes (bt_code));
 
     if (userAction > -1)
     {
@@ -524,26 +376,26 @@ function userActionStop (id_control, control, bt_type, bt_code)
         {
             case 'move_down':
                 userActionPrev = userActions.findIndex (action => action.screen.includes (gameScreen) && action.action == 'move_up');
-                bt_code_prev = userActions [userActionPrev][control][bt_type][0];
-                if (pressed [bt_type][id_control].includes (bt_code_prev)) player.moveY = -1;
+                bt_code_prev = userActions [userActionPrev][bt_type][0];
+                if (pressed [bt_type].includes (bt_code_prev)) player.moveY = -1;
                 else player.moveY = 0;
             break;
             case 'move_up':
                 userActionPrev = userActions.findIndex (action => action.screen.includes (gameScreen) && action.action == 'move_down');
-                bt_code_prev = userActions [userActionPrev][control][bt_type][0];
-                if (pressed [bt_type][id_control].includes (bt_code_prev)) player.moveY = 1;
+                bt_code_prev = userActions [userActionPrev][bt_type][0];
+                if (pressed [bt_type].includes (bt_code_prev)) player.moveY = 1;
                 else player.moveY = 0;
             break;
             case 'move_left':
                 userActionPrev = userActions.findIndex (action => action.screen.includes (gameScreen) && action.action == 'move_right');
-                bt_code_prev = userActions [userActionPrev][control][bt_type][0];
-                if (pressed [bt_type][id_control].includes (bt_code_prev)) player.moveX = 1;
+                bt_code_prev = userActions [userActionPrev][bt_type][0];
+                if (pressed [bt_type].includes (bt_code_prev)) player.moveX = 1;
                 else player.moveX = 0;
             break;
             case 'move_right':
                 userActionPrev = userActions.findIndex (action => action.screen.includes (gameScreen) && action.action == 'move_left');
-                bt_code_prev = userActions [userActionPrev][control][bt_type][0];
-                if (pressed [bt_type][id_control].includes (bt_code_prev)) player.moveX = -1;
+                bt_code_prev = userActions [userActionPrev][bt_type][0];
+                if (pressed [bt_type].includes (bt_code_prev)) player.moveX = -1;
                 else player.moveX = 0;
             break;
             case 'jump':
@@ -885,7 +737,11 @@ function updateGameArea ()
             else if (player.dead == 0 && bonus > 0 && gameArea.frame - gameMap.startFrame == 160)
             {
                 bonus -= 100;
-                if (bonus == 0) player.dead = 1;
+                if (bonus == 0)
+                {
+                    if (gameController != null && gameController.hasRumble) gameController.rumble (1, 1, 1000);
+                    player.dead = 1;
+                }
                 gameMap.startFrame = gameArea.frame;
             }
             for (let item = 0; item < gameItems.length; item++) gameItems [item].update (item);
@@ -946,13 +802,13 @@ async function fileRead (file)
                     {
                         highscore = userData.highscore;
                         controls = userData.controls;
-                        userActions [5].keyboard.keys = [controls [0].code];
-                        userActions [6].keyboard.keys = [controls [1].code];
-                        userActions [7].keyboard.keys = [controls [2].code];
-                        userActions [8].keyboard.keys = [controls [3].code];
-                        userActions [9].keyboard.keys = [controls [4].code];
-                        userActions [10].keyboard.keys = [controls [5].code];
-                        userActions [11].keyboard.keys = [controls [6].code];
+                        userActions [5].keys = [controls [0].code];
+                        userActions [6].keys = [controls [1].code];
+                        userActions [7].keys = [controls [2].code];
+                        userActions [8].keys = [controls [3].code];
+                        userActions [9].keys = [controls [4].code];
+                        userActions [10].keys = [controls [5].code];
+                        userActions [11].keys = [controls [6].code];
                         color = "#00FF00";
                     }
                 }
@@ -2827,6 +2683,7 @@ class mack
                     {
                         if (this.x < gameEnemies [enemy].x + gameEnemies [enemy].width && this.x + this.width > gameEnemies [enemy].x && this.y < gameEnemies [enemy].y + gameEnemies [enemy].height && this.y + this.height > gameEnemies [enemy].y)
                         {
+                            if (gameController != null && gameController.hasRumble) gameController.rumble (1, 1, 1000);
                             this.dead = 2;
                             gameEnemies [enemy].speedX = 0;
                             gameEnemies [enemy].speedY = 0;
@@ -2954,6 +2811,7 @@ class mack
                                 {
                                     if (gameFront [front].constructor.name == "girder_h") this.girder = true;
                                     else if (gameFront [front].constructor.name == "conveyor_belt") this.conveyor_belt = true;
+                                    if (gameController != null && gameController.hasRumble) gameController.rumble (1, 1, 1000);
                                     this.dead = 1;
                                 }
                                 else if (gameFront [front].constructor.name == "girder_h")
@@ -2999,7 +2857,11 @@ class mack
                                         if (gameMap.elevatorFloor == 0) gameMap.elevatorSpeed = -4;
                                         else if (gameMap.elevatorFloor == 192) gameMap.elevatorSpeed = 4;
                                     }
-                                    else if (gameFront [front].constructor.name == "conveyor_belt") this.dead = 1;
+                                    else if (gameFront [front].constructor.name == "conveyor_belt")
+                                    {
+                                        if (gameController != null && gameController.hasRumble) gameController.rumble (1, 1, 1000);
+                                        this.dead = 1;
+                                    }
                                     this.speedX = 0;
                                     this.gravity = gravity;
                                 }
@@ -3020,7 +2882,11 @@ class mack
                         if (this.y == gameMap.height - this.height)
                         {
                             this.state = "ground";
-                            if (this.speedY > 2.8 && this.dead == 0) this.dead = 1;
+                            if (this.speedY > 2.8 && this.dead == 0)
+                            {
+                                if (gameController != null && gameController.hasRumble) gameController.rumble (1, 1, 1000);
+                                this.dead = 1;
+                            }
                         }
                         if (this.y == 0 && this.speedY < 0 || this.y == gameMap.height - this.height && this.speedY > 0) this.speedY = 0;
                     }
@@ -3133,7 +2999,6 @@ class mack
                 }
                 if (this.dead > 0)
                 {
-                    if (gameController != null && gameController.hasRumble) gameController.rumble (1, 1, 200);
                     this.speedX = 0;
                     if (this.state != "air" && !this.elevator && !this.girder) this.speedY = 0;
                     if (this.type != 8 && gameArea.frame % 5 == 0)
@@ -4273,6 +4138,7 @@ class component
 
 function gameDevice (device)
 {
+    sdl.controller.devices [0].mapping = sdl.controller.devices [0].mapping.replace (/^([0-9a-fA-F]{4})[0-9a-fA-F]{4}/, '$10000').replace (/,crc:[0-9a-fA-F]+/i, '');
     gameController = sdl.controller.openDevice (device);
 
     gameController.on
@@ -4280,8 +4146,7 @@ function gameDevice (device)
         'buttonDown',
         (btnEvent) =>
         {
-            startControl (device, "gamepad", "buttons", btnEvent.button);
-            console.log (`Botón presionado: ${btnEvent.button}`);
+            startControl ("buttons", btnEvent.button);
         }
     );
 
@@ -4290,8 +4155,7 @@ function gameDevice (device)
         'buttonUp',
         (btnEvent) =>
         {
-            stopControl (device, "gamepad", "buttons", btnEvent.button);
-            console.log (`Botón levantado: ${btnEvent.button}`);
+            stopControl ("buttons", btnEvent.button);
         }
     );
 
@@ -4300,8 +4164,7 @@ function gameDevice (device)
         'axisMotion',
         (axisEvent) =>
         {
-            startControl (device, "gamepad", "axes", axisEvent.axis, axisEvent.value);
-            console.log (`Eje ${axisEvent.axis} movido a: ${axisEvent.value}`);
+            startControl ("axes", axisEvent.axis, axisEvent.value);
         }
     );
 }
@@ -4331,7 +4194,7 @@ window.on
     'keyDown',
     (event) =>
     {
-        startControl (99, "keyboard", "keys", event.scancode);
+        startControl ("keys", event.scancode);
     }
 );
 
@@ -4340,7 +4203,7 @@ window.on
     'keyUp',
     (event) =>
     {
-        stopControl (99, "keyboard", "keys", event.scancode);
+        stopControl ("keys", event.scancode);
     }
 );
 
