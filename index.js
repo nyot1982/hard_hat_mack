@@ -4138,8 +4138,7 @@ class component
 
 function gameDevice (device)
 {
-    sdl.controller.devices [0].mapping = sdl.controller.devices [0].mapping.replace (/^([0-9a-fA-F]{4})[0-9a-fA-F]{4}/, '$10000').replace (/,crc:[0-9a-fA-F]+/i, '');
-    gameController = sdl.controller.openDevice (device);
+    gameController = sdl.gamepad.openDevice (device);
 
     gameController.on
     (
@@ -4169,9 +4168,9 @@ function gameDevice (device)
     );
 }
 
-if (sdl.controller.devices.length > 0) gameDevice (sdl.controller.devices [0]);
+if (sdl.gamepad.devices.length > 0) gameDevice (sdl.gamepad.devices [0]);
 
-sdl.controller.on
+sdl.gamepad.on
 (
     'deviceAdd',
     (event) =>
@@ -4180,7 +4179,7 @@ sdl.controller.on
     }
 );
 
-sdl.controller.on
+sdl.gamepad.on
 (
     'deviceRemove',
     (event) =>
