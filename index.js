@@ -966,36 +966,36 @@ class audio
                 loading--;
             }
         );
-        
-        this.play = function ()
+    }
+    
+    play ()
+    {
+        if (!this.loaded)
         {
-            if (!this.loaded)
+            console.warn ('Audio not loaded yet:', this.source);
+            return null;
+        }
+        const playbackDevice = sdl.audio.openDevice
+        (
+            { type: 'playback' },
             {
-                console.warn ('Audio not loaded yet:', this.source);
-                return null;
+                frequency: this.sampleRate,
+                format: 'f32',
+                channels: this.channels
             }
-            const playbackDevice = sdl.audio.openDevice
-            (
-                { type: 'playback' },
-                {
-                    frequency: this.sampleRate,
-                    format: 'f32',
-                    channels: this.channels
-                }
-            );
-            const bufferToPlay = (this.channels === 2 && playbackDevice.channels === 1) ? this.monoBuffer : this.stereoBuffer;
-            playbackDevice.enqueue (bufferToPlay);
-            playbackDevice.play ();
-            setTimeout
-            (
-                () =>
-                {
-                    if (!playbackDevice.closed) playbackDevice.close ();
-                },
-                this.durationMs + 100
-            );
-            return playbackDevice;
-        };
+        );
+        const bufferToPlay = (this.channels === 2 && playbackDevice.channels === 1) ? this.monoBuffer : this.stereoBuffer;
+        playbackDevice.enqueue (bufferToPlay);
+        playbackDevice.play ();
+        setTimeout
+        (
+            () =>
+            {
+                if (!playbackDevice.closed) playbackDevice.close ();
+            },
+            this.durationMs + 100
+        );
+        return playbackDevice;
     }
 }
 
