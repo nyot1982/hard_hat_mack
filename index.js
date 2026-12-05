@@ -145,14 +145,14 @@ let windowWidth = 640,//sdl.video.displays [0].geometry.width,//640,
             screen: ["game"],
             action: "jump",
             keys: [44], // Space
-            buttons: ["a"],
+            buttons: ["south"],
             axes: []
         },
         {
             screen: ["game"],
             action: "drop",
             keys: [40], // Enter
-            buttons: ["b"],
+            buttons: ["east"],
             axes: []
         },
         {
@@ -442,9 +442,15 @@ function gameLoadScreen (screen)
             gameText.push (new component ("text", "Space: Play", "#ff55ff", Math.round (canvasWidth / 2), 320 * canvasHeight / 400, "center", 9));
             gameText.push (new component ("text", "Enter: Config", "#ff55ff", Math.round (canvasWidth / 2), gameText [10].y + 18, "center", 9));
             gameText.push (new component ("text", "Esc: Quit", "#ff55ff", Math.round (canvasWidth / 2), gameText [11].y + 18, "center", 9));
-            gameText.push (new component ("image", "electronic_arts.png", "", 40 * canvasWidth / 640 + 96, canvasHeight - 16 * canvasHeight / 400 - 33, 192, 66));
             gameText.push (new component ("text", "(C) 2026 nYoT", "#ffffff", canvasWidth - 40 * canvasWidth / 640 - 176, canvasHeight - 16 * canvasHeight / 400 - 14));
-        break;
+            gameText.push (new component ("image", "electronic_arts.png", "", 40 * canvasWidth / 640 + 96, canvasHeight - 16 * canvasHeight / 400 - 33, 192, 66));
+            gameText.push (new component ("image", "keyboard.png", "", canvasWidth - 50, canvasHeight - 60, 30, 22));
+            if (gameController != null)
+            {
+                gameText.push (new component ("image", "gamepad.png", "", canvasWidth - 100, canvasHeight - 60, 28, 22));
+                //gameText.push (new component ("image", "joystick.png", "", canvasWidth - 95, canvasHeight - 60, 23, 22));
+            }
+            break;
         case 'config':
             gameBack.push (new back ("#000000", 0, 0, canvasWidth, canvasHeight));
             gameTitle = new component ("text", "Configuration menu", "#ffffff", Math.round (canvasWidth / 2), 40 * canvasHeight / 400, "center");
@@ -702,7 +708,7 @@ function updateGameArea ()
                 loading = "Loading completed.";
                 loadingErrors = gameArea.frame;
             }
-            gameText.push (new component ("text", loading, "#ffffff", Math.round (canvasWidth / 2), gameText [gameText.length - 1].y + 29, "center", 9));
+            gameText.push (new component ("text", loading, "#ffffff", Math.round (canvasWidth / 2), gameText [gameText.length - 1].y + 26, "center", 9));
             loading = -1;
         }
         else if (loading == -1 && loadingErrors > -1 && gameArea.frame == loadingErrors + 120) gameLoadScreen ("menu");
@@ -813,7 +819,7 @@ async function fileRead (file)
                     }
                 }
             }
-            gameText.push (new component ("text", file, color, Math.round (canvasWidth / 2), gameText [gameText.length - 1].y + 19, "center", 9));
+            gameText.push (new component ("text", file, color, Math.round (canvasWidth / 2), gameText [gameText.length - 1].y + 17, "center", 8));
             loading--;
         }
     );
@@ -869,7 +875,7 @@ async function setIcon (file)
         color = "red";
         loadingErrors++;
     }
-    gameText.push (new component ("text", file, color, Math.round (canvasWidth / 2), gameText [gameText.length - 1].y + 19, "center", 9));
+    gameText.push (new component ("text", file, color, Math.round (canvasWidth / 2), gameText [gameText.length - 1].y + 17, "center", 8));
     loading--;
 }
 
@@ -888,7 +894,7 @@ async function loadImages (dir)
             color = "red";
             loadingErrors++;
         }
-        gameText.push (new component ("text", gameImages [gameImage].src, color, Math.round (canvasWidth / 2), gameText [gameText.length - 1].y + 19, "center", 9));
+        gameText.push (new component ("text", gameImages [gameImage].src, color, Math.round (canvasWidth / 2), gameText [gameText.length - 1].y + 17, "center", 8));
         loading--;
     }
 }
@@ -962,7 +968,7 @@ class audio
                         loadingErrors++;
                     }
                 }
-                gameText.push (new component ("text", this.source, color, Math.round (canvasWidth / 2), gameText [gameText.length - 1].y + 19, "center", 9));
+                gameText.push (new component ("text", this.source, color, Math.round (canvasWidth / 2), gameText [gameText.length - 1].y + 17, "center", 8));
                 loading--;
             }
         );
@@ -975,7 +981,7 @@ class audio
             console.warn ('Audio not loaded yet:', this.source);
             return null;
         }
-        const [ defaultDevice, ...devices ] = sdl.audio.playback.devices;
+        const [defaultDevice, ...devices] = sdl.audio.playback.devices;
         const playbackStream = sdl.audio.playback.openDevice (devices [0], { channels: 2 });
         const bufferToPlay = (this.channels === 2 && playbackStream.channels === 1) ? this.monoBuffer : this.stereoBuffer;
         playbackStream.putData (bufferToPlay);
@@ -4161,7 +4167,7 @@ function gameDevice (device)
     );
 }
 
-if (sdl.gamepad.devices.length > 0) gameDevice (sdl.gamepad.devices [0]);
+if (sdl.gamepad.devices.length > 0) gameDevice (sdl.gamepad.devices [sdl.gamepad.devices.length - 1]);
 
 sdl.gamepad.on
 (
@@ -4169,6 +4175,8 @@ sdl.gamepad.on
     (event) =>
     {
         gameDevice (event.device);
+        gameText.push (new component ("image", "gamepad.png", "", canvasWidth - 100, canvasHeight - 60, 28, 22));
+        //gameText.push (new component ("image", "joystick.png", "", canvasWidth - 95, canvasHeight - 60, 23, 22));
     }
 );
 
@@ -4177,6 +4185,7 @@ sdl.gamepad.on
     'deviceRemove',
     (event) =>
     {
+        if (gameText [gameText.length - 1].src == "img/gamepad.png") gameText.pop ();
         gameController = null;
     }
 );
