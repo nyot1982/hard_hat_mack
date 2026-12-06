@@ -909,6 +909,114 @@ async function loadAudios (dir)
     for (let gameAudio = 0; gameAudio < gameAudios.length; gameAudio++) gameAudios [gameAudio] = new audio (dir + "/" + gameAudios [gameAudio]);
 }
 
+class AudioMixer
+{
+    constructor (sampleRate = 44100, channels = 2)
+    {
+        this.sampleRate = sampleRate;
+        this.channels = channels;
+        this.activeSounds = [];
+        this.masterVolume = 1.0;
+        const devices = sdl.audio.playback.devices;
+        if (!devices || devices.length === 0)
+        {
+            console.warn ('No audio devices available for playback.');
+            this.device = null;
+            return;
+        }
+        this.device = sdl.audio.playback.openDevice
+        (
+            devices [0],
+            {
+                channels: this.channels,
+                frequency: this.sampleRate,
+                format: 'f32'
+            }
+        );
+        this.chunkFrames = 1024;
+        this.chunkSamples = this.chunkFrames * this.channels;
+        this.mixFloatBuffer = new Float32Array (this.chunkSamples);
+        this.mixByteBuffer = Buffer.from
+        (
+            this.mixFloatBuffer.buffer,
+            this.mixFloatBuffer.byteOffset,
+            this.mixFloatBuffer.byteLength
+        );
+        this.device.play ();
+        this.interval = setInterval
+        (
+            () => this.update (),
+            10
+        );
+    }
+
+    update ()
+    {
+        if (!this.device || this.device.closed) return;
+        const targetQueuedBytes = this.mixByteBuffer.length * 3;
+        while (this.device.queued < targetQueuedBytes)
+        {
+            this.mixChunk ();
+            this.device.putData (this.mixByteBuffer);
+        }
+    }
+
+    mixChunk ()
+    {
+        this.mixFloatBuffer.fill (0);
+        for (let i = this.activeSounds.length - 1; i >= 0; i--)
+        {
+            const instance = this.activeSounds [i];
+            const samples = instance.audio.samples;
+            const vol = instance.volume * this.masterVolume;
+            for (let s = 0; s < this.chunkSamples; s++)
+            {
+                if (instance.position >= samples.length)
+                {
+                    if (instance.loop) instance.position = 0;
+                    else
+                    {
+                        this.activeSounds.splice (i, 1);
+                        break;
+                    }
+                }
+                this.mixFloatBuffer [s] += samples [instance.position++] * vol;
+            }
+        }
+        for (let s = 0; s < this.chunkSamples; s++)
+        {
+            if (this.mixFloatBuffer [s] > 1.0) this.mixFloatBuffer [s] = 1.0;
+            else if (this.mixFloatBuffer [s] < -1.0) this.mixFloatBuffer [s] = -1.0;
+        }
+    }
+
+    play (audioObj, { volume = 1.0, loop = false } = {})
+    {
+        if (!this.device || !audioObj.loaded) return null;
+        const instance =
+        {
+            audio: audioObj,
+            position: 0,
+            volume,
+            loop
+        };
+        this.activeSounds.push (instance);
+        return instance;
+    }
+
+    stop (instance)
+    {
+        const index = this.activeSounds.indexOf (instance);
+        if (index !== -1) this.activeSounds.splice (index, 1);
+    }
+
+    close ()
+    {
+        clearInterval (this.interval);
+        if (this.device && !this.device.closed) this.device.close ();
+    }
+}
+
 class audio
 {
     constructor (source)
@@ -918,8 +1026,7 @@ class audio
         let color = "red";
         fs.readFile
         (
-            this.source,
-            (error, data) =>
+            this.source, (error, data) =>
             {
                 if (error)
                 {
@@ -930,89 +1037,54 @@ class audio
                 {
                     try
                     {
-                        const fileBuffer = data;
-                        const wav = new WaveFile (fileBuffer);
+                        const wav = new WaveFile (data);
                         wav.toBitDepth ('32f');
-                        this.sampleRate = wav.fmt.sampleRate;
-                        this.channels = wav.fmt.numChannels;
-                        const stereoSamples = wav.getSamples (true, Float32Array);
-                        this.stereoBuffer = Buffer.from
-                        (
-                            stereoSamples.buffer,
-                            stereoSamples.byteOffset,
-                            stereoSamples.byteLength
-                        );
-                        const totalFrames = stereoSamples.length / this.channels;
-                        this.durationMs = (totalFrames / this.sampleRate) * 1000;
-                        this.monoBuffer = null;
-                        if (this.channels === 2)
+                        if (wav.fmt.sampleRate !== mixer.sampleRate) wav.toSampleRate (mixer.sampleRate);
+                        const rawSamples = wav.getSamples (true, Float32Array);
+                        if (wav.fmt.numChannels === 1 && mixer.channels === 2)
                         {
-                            const [left, right] = wav.getSamples (false, Float32Array);
-                            const monoSamples = new Float32Array (left.length);
-                            for (let i = 0; i < left.length; i++) monoSamples [i] = (left [i] + right [i]) * 0.5;
-                            this.monoBuffer = Buffer.from
-                            (
-                                monoSamples.buffer,
-                                monoSamples.byteOffset,
-                                monoSamples.byteLength
-                            );
+                            this.samples = new Float32Array (rawSamples.length * 2);
+                            for (let i = 0; i < rawSamples.length; i++)
+                            {
+                                this.samples [i * 2] = rawSamples [i];
+                                this.samples [i * 2 + 1] = rawSamples [i];
+                            }
                         }
-                        color = "#00FF00";
-                        if (this.stereoBuffer.length === 0 || (this.channels === 2 && this.monoBuffer.length === 0)) 
+                        else this.samples = rawSamples;
+                        if (this.samples.length === 0)
                         {
                             console.error ('Error loading audio:', this.source + '.');
                             color = "red";
                             loadingErrors++;
                         }
-                        else this.loaded = true;
+                        else
+                        {
+                            color = "#00FF00";
+                            this.loaded = true;
+                        }
                     }
-                    catch (error)
+                    catch (err)
                     {
-                        console.error ('Error parsing WAV:', this.source, error.message);
+                        console.error ('Error parsing WAV:', this.source, err.message);
                         color = "red";
                         loadingErrors++;
                     }
                 }
-                gameText.push (new component ("text", this.source, color, Math.round (canvasWidth / 2), gameText [gameText.length - 1].y + 17, "center", 8));
+                const lastY = gameText.length > 0 ? gameText [gameText.length - 1].y : 10;
+                gameText.push (new component ("text", this.source, color, Math.round (canvasWidth / 2), lastY + 17, "center", 8));
                 loading--;
             }
         );
     }
-    
-    play ()
+
+    play (options = {})
     {
         if (!this.loaded)
         {
             console.warn ('Audio not loaded yet:', this.source);
-            return;
+            return null;
         }
-        const devices = sdl.audio.playback.devices;
-        if (!devices || devices.length === 0)
-        {
-            console.warn ('No audio devices available for playback.');
-            return;
-        }
-        const playbackDevice = sdl.audio.playback.openDevice
-        (
-            devices [0],
-            {
-                channels: this.channels,
-                frequency: this.sampleRate,
-                format: 'f32'
-            }
-        );
-        const bufferToPlay = (this.channels === 2 && playbackDevice.channels === 1) ? this.monoBuffer : this.stereoBuffer;
-        playbackDevice.putData (bufferToPlay);
-        playbackDevice.play ();
-        setTimeout
-        (
-            () =>
-            {
-                if (!playbackDevice.closed) playbackDevice.close ();
-            },
-            this.durationMs + 100
-        );
-        //return playbackDevice;
+        return mixer.play (this, options);
     }
 }
 
@@ -4185,6 +4257,8 @@ function gameDevice (device)
     );
 }
 
+const mixer = new AudioMixer (44100, 2);
+
 if (sdl.gamepad.devices.length > 0) gameDevice (sdl.gamepad.devices [sdl.gamepad.devices.length - 1]);
 
 sdl.gamepad.on
@@ -4229,6 +4303,7 @@ window.on
     'close',
     () =>
     {
+        mixer.close ();
         gameArea.stop ();
         process.exit (0);
     }
