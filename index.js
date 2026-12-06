@@ -949,7 +949,7 @@ class audio
                         {
                             const [left, right] = wav.getSamples (false, Float32Array);
                             const monoSamples = new Float32Array (left.length);
-                            for (let i = 0; i < left.length; i++) monoSamples[i] = (left[i] + right[i]) * 0.5;
+                            for (let i = 0; i < left.length; i++) monoSamples [i] = (left [i] + right [i]) * 0.5;
                             this.monoBuffer = Buffer.from
                             (
                                 monoSamples.buffer,
@@ -984,15 +984,15 @@ class audio
         if (!this.loaded)
         {
             console.warn ('Audio not loaded yet:', this.source);
-            return null;
+            return;
         }
         const devices = sdl.audio.playback.devices;
         if (!devices || devices.length === 0)
         {
             console.warn ('No audio devices available for playback.');
-            return null;
+            return;
         }
-        const playbackStream = sdl.audio.playback.openDevice
+        const playbackDevice = sdl.audio.playback.openDevice
         (
             devices [0],
             {
@@ -1001,18 +1001,18 @@ class audio
                 format: 'f32'
             }
         );
-        const bufferToPlay = (this.channels === 2 && playbackStream.channels === 1) ? this.monoBuffer : this.stereoBuffer;
-        playbackStream.putData (bufferToPlay);
-        playbackStream.play ();
+        const bufferToPlay = (this.channels === 2 && playbackDevice.channels === 1) ? this.monoBuffer : this.stereoBuffer;
+        playbackDevice.putData (bufferToPlay);
+        playbackDevice.play ();
         setTimeout
         (
             () =>
             {
-                if (!playbackStream.closed) playbackStream.close ();
+                if (!playbackDevice.closed) playbackDevice.close ();
             },
             this.durationMs + 100
         );
-        return playbackStream;
+        //return playbackDevice;
     }
 }
 
