@@ -986,8 +986,21 @@ class audio
             console.warn ('Audio not loaded yet:', this.source);
             return null;
         }
-        const [defaultDevice, ...devices] = sdl.audio.playback.devices;
-        const playbackStream = sdl.audio.playback.openDevice (devices [0], { channels: 2 });
+        const devices = sdl.audio.playback.devices;
+        if (!devices || devices.length === 0)
+        {
+            console.warn ('No audio devices available for playback.');
+            return null;
+        }
+        const playbackStream = sdl.audio.playback.openDevice
+        (
+            devices [0],
+            {
+                channels: this.channels,
+                frequency: this.sampleRate,
+                format: 'f32'
+            }
+        );
         const bufferToPlay = (this.channels === 2 && playbackStream.channels === 1) ? this.monoBuffer : this.stereoBuffer;
         playbackStream.putData (bufferToPlay);
         playbackStream.play ();
