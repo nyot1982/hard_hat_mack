@@ -4175,6 +4175,7 @@ sdl.gamepad.on
     (event) =>
     {
         gameDevice (event.device);
+        if (gameText [gameText.length - 1].src != "img/keyboard.png") gameText.pop ();
         gameText.push (new component ("image", "gamepad.png", "", canvasWidth - 100, canvasHeight - 60, 28, 22));
         //gameText.push (new component ("image", "joystick.png", "", canvasWidth - 95, canvasHeight - 60, 23, 22));
     }
@@ -4185,7 +4186,7 @@ sdl.gamepad.on
     'deviceRemove',
     (event) =>
     {
-        if (gameText [gameText.length - 1].src == "img/gamepad.png") gameText.pop ();
+        if (gameText [gameText.length - 1].src != "img/keyboard.png") gameText.pop ();
         gameController = null;
     }
 );
