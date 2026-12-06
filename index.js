@@ -445,11 +445,6 @@ function gameLoadScreen (screen)
             gameText.push (new component ("text", "(C) 2026 nYoT", "#ffffff", canvasWidth - 40 * canvasWidth / 640 - 176, canvasHeight - 16 * canvasHeight / 400 - 14));
             gameText.push (new component ("image", "electronic_arts.png", "", 40 * canvasWidth / 640 + 96, canvasHeight - 16 * canvasHeight / 400 - 33, 192, 66));
             gameText.push (new component ("image", "keyboard.png", "", canvasWidth - 50, canvasHeight - 60, 30, 22));
-            if (gameController != null)
-            {
-                gameText.push (new component ("image", "gamepad.png", "", canvasWidth - 100, canvasHeight - 60, 28, 22));
-                //gameText.push (new component ("image", "joystick.png", "", canvasWidth - 95, canvasHeight - 60, 23, 22));
-            }
             break;
         case 'config':
             gameBack.push (new back ("#000000", 0, 0, canvasWidth, canvasHeight));
@@ -717,7 +712,17 @@ function updateGameArea ()
     {
         for (let back = 0; back < gameBack.length; back++) gameBack [back].update ();
         for (let front = 0; front < gameFront.length; front++) gameFront [front].update ();
-        if (gameScreen == "game")
+        if (gameScreen == "menu")
+        {
+            if (gameController == null && gameText [gameText.length - 1].src != "img/keyboard.png") gameText.pop ();
+            else if (gameController != null)
+            {
+                if (gameController.device.type == "xbox360" && gameText [gameText.length - 1].src == "img/joystick.png" || gameController.device.type == "joystick" && gameText [gameText.length - 1].src == "img/gamepad.png") gameText.pop ();
+                if (gameController.device.type == "xbox360" && gameText [gameText.length - 1].src == "img/keyboard.png") gameText.push (new component ("image", "gamepad.png", "", canvasWidth - 100, canvasHeight - 60, 28, 22));
+                else if (gameController.device.type == "joystick" && gameText [gameText.length - 1].src == "img/keyboard.png") gameText.push (new component ("image", "joystick.png", "", canvasWidth - 95, canvasHeight - 60, 23, 22));
+            }
+        }
+        else if (gameScreen == "game")
         {
             if (levelCompleted)
             {
@@ -4175,9 +4180,6 @@ sdl.gamepad.on
     (event) =>
     {
         gameDevice (event.device);
-        if (gameText [gameText.length - 1].src != "img/keyboard.png") gameText.pop ();
-        gameText.push (new component ("image", "gamepad.png", "", canvasWidth - 100, canvasHeight - 60, 28, 22));
-        //gameText.push (new component ("image", "joystick.png", "", canvasWidth - 95, canvasHeight - 60, 23, 22));
     }
 );
 
@@ -4186,8 +4188,8 @@ sdl.gamepad.on
     'deviceRemove',
     (event) =>
     {
-        if (gameText [gameText.length - 1].src != "img/keyboard.png") gameText.pop ();
-        gameController = null;
+        if (sdl.gamepad.devices.length > 0) gameDevice (sdl.gamepad.devices [sdl.gamepad.devices.length - 1]);
+        else gameController = null;
     }
 );
 
