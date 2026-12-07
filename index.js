@@ -779,20 +779,16 @@ function updateGameArea ()
     gameArea.frame++;
 }
 
-async function fileRead (file)
+function fileRead (file)
 {
     let color = "red";
-    await fs.readFile
+    fs.readFile
     (
         file,
         'utf8',
         (error, data) =>
         {
-            if (error)
-            {
-                console.error ('Error reading file:', error.message + '.');
-                loadingErrors++;
-            }
+            if (error) console.warn ('Error reading file:', error.message + '.');
             else
             {
                 let userData = decodeBase64Url (data);
@@ -830,9 +826,9 @@ async function fileRead (file)
     );
 }
 
-async function fileWrite (file)
+function fileWrite (file)
 {
-    await fs.writeFile
+    fs.writeFile
     (
         file,
         encodeBase64Url (JSONstringify ({ highscore: highscore, controls: controls })),
@@ -842,15 +838,15 @@ async function fileWrite (file)
             if (error)
             {
                 console.error ('Error writing file:', error.message + '.');
-                return;
+                return null;
             }
         }
     );
 }
 
-async function fileDelete (file)
+function fileDelete (file)
 {
-    await fs.unlink
+    fs.unlink
     (
         file,
         (error) =>
@@ -858,7 +854,7 @@ async function fileDelete (file)
             if (error)
             {
                 console.error ('error deleting file:', error.message + '.');
-                return;
+                return null;
             }
         }
     );
@@ -904,7 +900,7 @@ async function loadImages (dir)
     }
 }
 
-async function loadAudios (dir)
+function loadAudios (dir)
 {
     for (let gameAudio = 0; gameAudio < gameAudios.length; gameAudio++) gameAudios [gameAudio] = new audio (dir + "/" + gameAudios [gameAudio]);
 }
@@ -922,7 +918,7 @@ class AudioMixer
         {
             console.warn ('No audio devices available for playback.');
             this.device = null;
-            return;
+            return null;
         }
         this.device = sdl.audio.playback.openDevice
         (
@@ -952,7 +948,7 @@ class AudioMixer
 
     update ()
     {
-        if (!this.device || this.device.closed) return;
+        if (!this.device || this.device.closed) return null;
         const targetQueuedBytes = this.mixByteBuffer.length * 3;
         while (this.device.queued < targetQueuedBytes)
         {
@@ -990,7 +986,14 @@ class AudioMixer
         }
     }
 
-    play (audioObj, { volume = 1.0, loop = false } = {})
+    play
+    (
+        audioObj,
+        {
+            volume = 1.0,
+            loop = false
+        } = {}
+    )
     {
         if (!this.device || !audioObj.loaded) return null;
         const instance =
@@ -1026,7 +1029,8 @@ class audio
         let color = "red";
         fs.readFile
         (
-            this.source, (error, data) =>
+            this.source,
+            (error, data) =>
             {
                 if (error)
                 {
@@ -1041,6 +1045,7 @@ class audio
                         wav.toBitDepth ('32f');
                         if (wav.fmt.sampleRate !== mixer.sampleRate) wav.toSampleRate (mixer.sampleRate);
                         const rawSamples = wav.getSamples (true, Float32Array);
+                        this.durationMs = Math.round (rawSamples.length / wav.fmt.numChannels / wav.fmt.sampleRate * 1000);
                         if (wav.fmt.numChannels === 1 && mixer.channels === 2)
                         {
                             this.samples = new Float32Array (rawSamples.length * 2);
@@ -1081,7 +1086,7 @@ class audio
     {
         if (!this.loaded)
         {
-            console.warn ('Audio not loaded yet:', this.source);
+            console.warn ('Audio not loaded yet:', this.source + '.');
             return null;
         }
         return mixer.play (this, options);
