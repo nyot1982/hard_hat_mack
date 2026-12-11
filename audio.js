@@ -93,7 +93,14 @@ class AudioMixer
         }
     }
 
-    play (audioObj, { volume = 1.0, loop = false } = {})
+    play
+    (
+        audioObj,
+        {
+            volume = 1.0,
+            loop = false
+        } = {}
+    )
     {
         if (!this.device || !audioObj.loaded) return null;
         const instance =
@@ -129,7 +136,8 @@ class audio
         let color = "red";
         fs.readFile
         (
-            this.source, (error, data) =>
+            this.source,
+            (error, data) =>
             {
                 if (error)
                 {
@@ -167,26 +175,35 @@ class audio
                             this.loaded = true;
                         }
                     }
-                    catch (err)
+                    catch (error)
                     {
-                        console.error ('Error parsing WAV:', this.source, err.message);
+                        console.error ('Error parsing WAV:', this.source, error.message);
                         color = "red";
                         loadingErrors++;
                     }
                 }
-                if (color == "red") console.error (this.source);
+                if (color == "red") console.error ("Error:", this.source);
                 else console.info (this.source);
                 loading--;
                 if (loading == 0)
                 {
-                    gameAudios [8].play ();
+                    const audiointro = gameAudios [8].play ();
+                    console.info ("gameAudios [8].durationMs:", gameAudios [8].durationMs);
+                    setTimeout
+                    (
+                        () =>
+                        {
+                            mixer.stop (audiointro);
+                        },
+                        (gameAudios [8].durationMs - 1000)
+                    );
                     setTimeout
                     (
                         () =>
                         {
                             mixer.close ();
                         },
-                        this.durationMs + 100
+                        (gameAudios [8].durationMs)
                     );
                 }
             }
