@@ -717,9 +717,9 @@ function updateGameArea ()
             if (gameController == null && gameText [gameText.length - 1].src != "img/keyboard.png") gameText.pop ();
             else if (gameController != null)
             {
-                if (gameController.device.controller == "gamepad" && gameText [gameText.length - 1].src == "img/joystick.png" || gameController.device.controller == "joystick" && gameText [gameText.length - 1].src == "img/gamepad.png") gameText.pop ();
-                if (gameController.device.controller == "gamepad" && gameText [gameText.length - 1].src == "img/keyboard.png") gameText.push (new component ("image", "gamepad.png", "", canvasWidth - 100, canvasHeight - 60, 28, 22));
-                else if (gameController.device.controller == "joystick" && gameText [gameText.length - 1].src == "img/keyboard.png") gameText.push (new component ("image", "joystick.png", "", canvasWidth - 95, canvasHeight - 60, 23, 22));
+                if (gameController.device.type == "gamepad" && gameText [gameText.length - 1].src == "img/joystick.png" || gameController.device.type == "joystick" && gameText [gameText.length - 1].src == "img/gamepad.png") gameText.pop ();
+                if (gameController.device.type == "gamepad" && gameText [gameText.length - 1].src == "img/keyboard.png") gameText.push (new component ("image", "gamepad.png", "", canvasWidth - 100, canvasHeight - 60, 28, 22));
+                else if (gameController.device.type == "joystick" && gameText [gameText.length - 1].src == "img/keyboard.png") gameText.push (new component ("image", "joystick.png", "", canvasWidth - 95, canvasHeight - 60, 23, 22));
             }
         }
         else if (gameScreen == "game")
@@ -4239,12 +4239,11 @@ class component
     }
 }
 
-function gameDevice (controller, device)
+function gameDevice (device)
 {
     gameController = null;
-    gameController = sdl [controller].openDevice (device);
-    gameController.device.controller = controller;
-    console.log (gameController);
+    gameController = sdl.joystick.openDevice (device);
+    if (gameController.device.type == null) gameController.device.type = "joystick";
     
     gameController.on
     (
@@ -4276,35 +4275,14 @@ function gameDevice (controller, device)
 
 const mixer = new AudioMixer (44100, 2);
 
-if (sdl.gamepad.devices.length > 0) gameDevice ("gamepad", sdl.gamepad.devices [sdl.gamepad.devices.length - 1]);
-if (sdl.joystick.devices.length > 0 && (gameController == null || sdl.joystick.devices [sdl.joystick.devices.length - 1].id > gameController.device.id)) gameDevice ("joystick", sdl.joystick.devices [sdl.joystick.devices.length - 1]);
-
-sdl.gamepad.on
-(
-    'deviceAdd',
-    (event) =>
-    {
-        gameDevice ("gamepad", event.device);
-    }
-);
-
-sdl.gamepad.on
-(
-    'deviceRemove',
-    (event) =>
-    {
-        gameController = null;
-        if (sdl.gamepad.devices.length > 0) gameDevice ("gamepad", sdl.gamepad.devices [sdl.gamepad.devices.length - 1]);
-        else if (sdl.joystick.devices.length > 0) gameDevice ("joystick", sdl.joystick.devices [sdl.joystick.devices.length - 1]);
-    }
-);
+if (sdl.joystick.devices.length > 0) gameDevice (sdl.joystick.devices [0]);
 
 sdl.joystick.on
 (
     'deviceAdd',
     (event) =>
     {
-        gameDevice ("joystick", event.device);
+        gameDevice (event.device);
     }
 );
 
@@ -4314,8 +4292,7 @@ sdl.joystick.on
     (event) =>
     {
         gameController = null;
-        if (sdl.joystick.devices.length > 0) gameDevice ("joystick", sdl.joystick.devices [sdl.joystick.devices.length - 1]);
-        else if (sdl.gamepad.devices.length > 0) gameDevice ("gamepad", sdl.gamepad.devices [sdl.gamepad.devices.length - 1]);
+        if (sdl.joystick.devices.length > 0) gameDevice (sdl.joystick.devices [0]);
     }
 );
 
