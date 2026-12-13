@@ -1089,6 +1089,18 @@ class audio
                 loading--;
             }
         );
+        const reader = fs.createReadStream(this.source, {
+  highWaterMark: 1024
+});
+
+// Read and display the file data on console
+reader.on ("open", (file) => console.log(file));
+
+reader.on("data", (chunk) => {
+  console.log(this.source + ": Got chunk of size:", chunk.length);
+});
+reader.on("end", () => console.log(this.source + ": File done"));
+
     }
 
     play (options = {})
@@ -4242,8 +4254,12 @@ class component
 function gameDevice (device)
 {
     gameController = null;
-    gameController = sdl.joystick.openDevice (device);
-    if (gameController.device.type == null) gameController.device.type = "joystick";
+    if (device.type == "gamepad") gameController = sdl.gamepad.openDevice (device);
+    else
+    {
+        gameController = sdl.joystick.openDevice (device);
+        if (gameController.device.type == null) gameController.device.type = "joystick";
+    }
     
     gameController.on
     (
