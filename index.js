@@ -4251,16 +4251,13 @@ class component
     }
 }
 
-function gameDevice (device)
+function gameDevice (device, type)
 {
     gameController = null;
-    if (device.type == "gamepad") gameController = sdl.gamepad.openDevice (device);
-    else
-    {
-        gameController = sdl.joystick.openDevice (device);
-        if (gameController.device.type == null) gameController.device.type = "joystick";
-    }
-    
+    if (type == "gamepad") gameController = sdl.gamepad.openDevice (device);
+    else if (type == "joystick") gameController = sdl.joystick.openDevice (device);
+    gameController.device.type = type;
+
     gameController.on
     (
         'buttonDown',
@@ -4291,14 +4288,37 @@ function gameDevice (device)
 
 const mixer = new AudioMixer (44100, 2);
 
-if (sdl.joystick.devices.length > 0) gameDevice (sdl.joystick.devices [0]);
+if (sdl.gamepad.devices.length > 0) gameDevice (sdl.gamepad.devices [0], "gamepad");
+else if (sdl.joystick.devices.length > 0) gameDevice (sdl.joystick.devices [0], "joystick");
+
+sdl.gamepad.on
+(
+    'deviceAdd',
+    (event) =>
+    {
+        gameDevice (event.device, "gamepad");
+    }
+);
+
+sdl.gamepad.on
+(
+    'deviceRemove',
+    (event) =>
+    {
+        gameController = null;
+        if (sdl.gamepad.devices.length > 0) gameDevice (sdl.gamepad.devices [0], "gamepad");
+    }
+);
 
 sdl.joystick.on
 (
     'deviceAdd',
     (event) =>
     {
-        gameDevice (event.device);
+        if (event.device.type != "gamepad")
+        {
+            gameDevice (event.device, "joystick");
+        }
     }
 );
 
@@ -4308,7 +4328,7 @@ sdl.joystick.on
     (event) =>
     {
         gameController = null;
-        if (sdl.joystick.devices.length > 0) gameDevice (sdl.joystick.devices [0]);
+        if (sdl.joystick.devices.length > 0) gameDevice (sdl.joystick.devices [0], sdl.joystick.devices [0].type == null ? "joystick" : sdl.joystick.devices [0].type);
     }
 );
 
