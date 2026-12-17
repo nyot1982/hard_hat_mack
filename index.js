@@ -823,7 +823,7 @@ function fileRead (dir, file, text, size)
                 }
             }
             gameText [text].src = file + " > " + formatSize (size, size);
-            gameText [text - 1].color = "#00FF00";
+            gameText [text - 1].color = "#00ff00";
             gameText [text - 1].width = 496;
             loading--;
         }
@@ -889,7 +889,7 @@ async function setIcon (dir, file, text, size)
         loadingErrors++;
     }
     gameText [text].src = file + " > " + formatSize (size, size);
-    gameText [text - 1].color = "#00FF00";
+    gameText [text - 1].color = "#00ff00";
     gameText [text - 1].width = 496;
     loading--;
 }
@@ -907,7 +907,7 @@ async function imageLoad (dir, subdir, file, gameFile, text, size)
         loadingErrors++;
     }
     gameText [text].src = file + " > " + formatSize (size, size);
-    gameText [text - 1].color = "#00FF00";
+    gameText [text - 1].color = "#00ff00";
     gameText [text - 1].width = 496;
     loading--;
 }
@@ -1118,7 +1118,7 @@ class audio
                     }
                     else
                     {
-                        gameText [this.gameText - 1].color = "#00FF00";
+                        gameText [this.gameText - 1].color = "#00ff00";
                         loading--;
                     }
                 }
