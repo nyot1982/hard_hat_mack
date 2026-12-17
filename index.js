@@ -894,11 +894,11 @@ async function setIcon (dir, file, text, size)
     loading--;
 }
 
-async function imageLoad (gameFile, file, text, size)
+async function imageLoad (dir, subdir, file, gameFile, text, size)
 {
     try
     {
-        gameFiles ["img"][gameFile] = await loadImage ("files/img/" + file);
+        gameFiles [subdir][gameFile] = await loadImage (dir + "/" + subdir + "/" + file);
     }
     catch (error)
     {
@@ -925,7 +925,7 @@ function loadSubdir (dir, subdir)
         gameText.push (new component ("rect", null, "#ff8800", Math.round (canvasWidth / 2) - 248, lastY + 16, 0, 11));
         gameText.push (new component ("text", gameFiles [subdir][gameFile] + " > " + formatSize (0, size), "#000000", Math.round (canvasWidth / 2), lastY + 17, "center", 8));
         if (subdir == "audio") gameFiles [subdir][gameFile] = new audio (gameFiles [subdir][gameFile], size);
-        else if (subdir == "img") imageLoad (gameFile, gameFiles [subdir][gameFile], gameText.length - 1, size);
+        else if (subdir == "img") imageLoad (dir, subdir, gameFiles [subdir][gameFile], gameFile, gameText.length - 1, size);
         else if (gameFiles [subdir][gameFile] == "icon.png") setIcon (dir + "/" + subdir, "icon.png", gameText.length - 1, size);
         else if (gameFiles [subdir][gameFile] == "user.bin") fileRead (dir + "/" + subdir, 'user.bin', gameText.length - 1, size);
     }
