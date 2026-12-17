@@ -424,7 +424,7 @@ function gameLoadScreen (screen)
             gameArea.canvas.height = canvasHeight;
             gameBack.push (new back ("#000000", 0, 0, canvasWidth, canvasHeight));
             gameTitle = new component ("image", "title.png", "", Math.round (canvasWidth / 2), 46 * canvasHeight / 400, 362, 40);
-            gameText.push (new component ("text", "Node.js version by Marc Pinyot Gascón.", "#ffffff", Math.round (canvasWidth / 2), 96 * canvasHeight / 400, "center"));
+            gameText.push (new component ("text", "españa Node.js version by Marc Pinyot Gascón.", "#ffffff", Math.round (canvasWidth / 2), 96 * canvasHeight / 400, "center"));
             gameText.push (new component ("text", "An original game design by", "#ffffff", Math.round (canvasWidth / 2), 152 * canvasHeight / 400, "center"));
             gameText.push (new component ("text", "Michael Abbot & Matthew Alexander.", "#ffffff", Math.round (canvasWidth / 2), gameText [1].y + 24, "center"));
             gameText.push (new component ("text", "Vandal", "#55ffff", Math.round (canvasWidth / 2) - 223, 220 * canvasHeight / 400));
@@ -778,7 +778,7 @@ function formatSize (loaded, size)
 {
     //let units = ['', 'K', 'M', 'G', 'T', 'P', 'E'];
     //for (let i = 0; loaded >= 1024; i++) loaded /= 1024;
-    return (size < 1024 ? loaded + "/" + size + " B" : (loaded / 1024 < 10 ? Number ((loaded / 1024).toFixed (2)) : loaded / 1024 < 100 ? Number ((loaded / 1024).toFixed (1)) : Math.round (loaded / 1024)) + "/" + (size / 1024 < 10 ? Number ((size / 1024).toFixed (2)) : size / 1024 < 100 ? Number ((size / 1024).toFixed (1)) : Math.round (size / 1024)) + " KB") + " - " + Math.round (loaded / size * 100) + "%";
+    return (size < 1024 ? loaded + "/" + size + " B" : (loaded / 1024 < 10 ? Number ((loaded / 1024).toFixed (2)) : loaded / 1024 < 100 ? Number ((loaded / 1024).toFixed (1)) : Math.round (loaded / 1024)) + "/" + (size / 1024 < 10 ? Number ((size / 1024).toFixed (2)) : size / 1024 < 100 ? Number ((size / 1024).toFixed (1)) : Math.round (size / 1024)) + " KB") + " · " + Math.round (loaded / size * 100) + "%";
 }
 
 function fileRead (dir, file, text, size)
@@ -822,7 +822,7 @@ function fileRead (dir, file, text, size)
                     }
                 }
             }
-            gameText [text].src = file + " > " + formatSize (size, size);
+            gameText [text].src = file + " · " + formatSize (size, size);
             gameText [text - 1].color = "#00cc00";
             gameText [text - 1].width = 496;
             loading--;
@@ -834,7 +834,7 @@ function fileWrite (file)
 {
     fs.writeFile
     (
-       file,
+        file,
         encodeBase64Url
         (
             JSONstringify
@@ -888,7 +888,7 @@ async function setIcon (dir, file, text, size)
         gameText [text - 1].color = "#ff0000";
         loadingErrors++;
     }
-    gameText [text].src = file + " > " + formatSize (size, size);
+    gameText [text].src = file + " · " + formatSize (size, size);
     gameText [text - 1].color = "#00cc00";
     gameText [text - 1].width = 496;
     loading--;
@@ -906,7 +906,7 @@ async function imageLoad (dir, subdir, file, gameFile, text, size)
         gameText [text - 1].color = "#ff0000";
         loadingErrors++;
     }
-    gameText [text].src = file + " > " + formatSize (size, size);
+    gameText [text].src = file + " · " + formatSize (size, size);
     gameText [text - 1].color = "#00cc00";
     gameText [text - 1].width = 496;
     loading--;
@@ -922,7 +922,7 @@ function loadSubdir (dir, subdir)
         const lastY = gameText.length > 0 ? gameText [gameText.length - 1].y : 10;
         gameText.push (new component ("rect", null, "#ffffff", Math.round (canvasWidth / 2) - 250, lastY + 14, 500, 15));
         gameText.push (new component ("rect", null, "#ff8800", Math.round (canvasWidth / 2) - 248, lastY + 16, 0, 11));
-        gameText.push (new component ("text", gameFiles [subdir][gameFile] + " > " + formatSize (0, size), "#000000", Math.round (canvasWidth / 2), lastY + 17, "center", 8));
+        gameText.push (new component ("text", gameFiles [subdir][gameFile] + " · " + formatSize (0, size), "#000000", Math.round (canvasWidth / 2), lastY + 17, "center", 8));
         if (subdir == "audio") gameFiles [subdir][gameFile] = new audio (gameFiles [subdir][gameFile], size);
         else if (subdir == "img") imageLoad (dir, subdir, gameFiles [subdir][gameFile], gameFile, gameText.length - 1, size);
         else if (gameFiles [subdir][gameFile] == "icon.png") setIcon (dir + "/" + subdir, "icon.png", gameText.length - 1, size);
@@ -1083,7 +1083,7 @@ class audio
                 this.data = Buffer.concat ([this.data, chunk]);
                 this.loaded += chunk.length;
                 gameText [this.gameText - 1].width = Math.round (this.loaded / this.size * 496);
-                gameText [this.gameText].src = this.src + " > " + formatSize (this.loaded, this.size);
+                gameText [this.gameText].src = this.src + " · " + formatSize (this.loaded, this.size);
             }
         );
 
@@ -3861,15 +3861,16 @@ class component
                     }
                     else if (char == "Ç")
                     {
-                        ctx.fillRect (2, 8 - this.tildeY, 4, 2);
-                        ctx.fillRect (4, 10 - this.tildeY, 4, 2);
+                        ctx.fillRect (4, 20 - this.tildeY, 3, 2);
+                        ctx.fillRect (6, 21 - this.tildeY, 3, 3);
+                        ctx.fillRect (3, 23 - this.tildeY, 5, 2);
                     }
                     else if (char == "Ñ")
                     {
-                        ctx.fillRect (4, 0 - this.tildeY, 4, 2);
-                        ctx.fillRect (2, 2 - this.tildeY, 4, 2);
-                        ctx.fillRect (4, 0 - this.tildeY, 4, 2);
-                        ctx.fillRect (6, 2 - this.tildeY, 4, 2);
+                        ctx.fillRect (1, 0 - this.tildeY, 6, 2);
+                        ctx.fillRect (9, 0 - this.tildeY, 3, 2);
+                        ctx.fillRect (0, 2 - this.tildeY, 3, 2);
+                        ctx.fillRect (5, 2 - this.tildeY, 6, 2);
                     }
                     switch (char)
                     {
@@ -4260,6 +4261,10 @@ class component
                             ctx.fillRect (4, 2, 4, 10);
                             ctx.fillRect (0, 12, 8, 2);
                             width = 10;
+                        break;
+                        case "|":
+                            ctx.fillRect (0, 0, 4, 14);
+                            width = 6;
                         break;
                         case "/":
                             ctx.fillRect (0, 10, 2, 4);
