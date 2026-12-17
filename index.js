@@ -920,7 +920,6 @@ function loadSubdir (dir, subdir)
     {
         let size = fs.statSync (dir + "/" + subdir + "/" + gameFiles [subdir][gameFile]).size;
         const lastY = gameText.length > 0 ? gameText [gameText.length - 1].y : 10;
-
         gameText.push (new component ("rect", null, "#ffffff", Math.round (canvasWidth / 2) - 250, lastY + 14, 500, 15));
         gameText.push (new component ("rect", null, "#ff8800", Math.round (canvasWidth / 2) - 248, lastY + 16, 0, 11));
         gameText.push (new component ("text", gameFiles [subdir][gameFile] + " > " + formatSize (0, size), "#000000", Math.round (canvasWidth / 2), lastY + 17, "center", 8));
