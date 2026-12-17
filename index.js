@@ -72,8 +72,11 @@ let windowWidth = 640,//sdl.video.displays [0].geometry.width,//640,
     gameItems = [],
     gameEnemies = [],
     gameText = [],
-    gameImages = [],
-    gameAudios = [],
+    gameFiles =
+    {
+        audio: [],
+        img: []
+    },
     loading = 0,
     loadingErrors = 0,
     userActions =
@@ -175,15 +178,7 @@ let windowWidth = 640,//sdl.video.displays [0].geometry.width,//640,
         canvas: createCanvas (canvasWidth, canvasHeight),
         start: function ()
         {
-            gameText.push (new component ("text", "loading...", "#ffffff", Math.round (canvasWidth / 2), 20, "center", 9));
-            gameText.push (new component ("text", "", null, Math.round (canvasWidth / 2), 30, "center", 9));
-            gameImages = fs.readdirSync ("img");
-            gameAudios = fs.readdirSync ("audio");
-            loading = 2 + gameImages.length + gameAudios.length;
-            fileRead ('user.bin');
-            setIcon ('icon.png');
-            loadImages ('img');
-            loadAudios ('audio');
+            loadDir ('files');
             this.canvas.id = "hardHatMack";
             this.canvas.width = canvasWidth;
             this.canvas.height = canvasHeight;
@@ -322,7 +317,7 @@ function userActionStart (bt_type, bt_code, bt_value)
                     if (editKey == controls.length)
                     {
                         editKey = 0;
-                        fileWrite ('user.bin');
+                        fileWrite ('files/user/user.bin');
                         gameLoadScreen ("menu");
                     }
                     else gameText [0].src = "Press key for " + controls [editKey].key + ":";
@@ -682,7 +677,7 @@ function generateGameMap ()
         player.item = null;
         player.gravity = gravity;
     }
-    gameAudios [8].play ();
+    gameFiles ["audio"][8].play ();
 }
 
 function updateGameArea ()
@@ -714,12 +709,12 @@ function updateGameArea ()
         for (let front = 0; front < gameFront.length; front++) gameFront [front].update ();
         if (gameScreen == "menu")
         {
-            if (gameController == null && gameText [gameText.length - 1].src != "img/keyboard.png") gameText.pop ();
+            if (gameController == null && gameText [gameText.length - 1].src != "files/img/keyboard.png") gameText.pop ();
             else if (gameController != null)
             {
-                if (gameController.device.type == "gamepad" && gameText [gameText.length - 1].src == "img/joystick.png" || gameController.device.type == "joystick" && gameText [gameText.length - 1].src == "img/gamepad.png") gameText.pop ();
-                if (gameController.device.type == "gamepad" && gameText [gameText.length - 1].src == "img/keyboard.png") gameText.push (new component ("image", "gamepad.png", "", canvasWidth - 100, canvasHeight - 60, 28, 22));
-                else if (gameController.device.type == "joystick" && gameText [gameText.length - 1].src == "img/keyboard.png") gameText.push (new component ("image", "joystick.png", "", canvasWidth - 95, canvasHeight - 60, 23, 22));
+                if (gameController.device.type == "gamepad" && gameText [gameText.length - 1].src == "files/img/joystick.png" || gameController.device.type == "joystick" && gameText [gameText.length - 1].src == "files/img/gamepad.png") gameText.pop ();
+                if (gameController.device.type == "gamepad" && gameText [gameText.length - 1].src == "files/img/keyboard.png") gameText.push (new component ("image", "gamepad.png", "", canvasWidth - 100, canvasHeight - 60, 28, 22));
+                else if (gameController.device.type == "joystick" && gameText [gameText.length - 1].src == "files/img/keyboard.png") gameText.push (new component ("image", "joystick.png", "", canvasWidth - 95, canvasHeight - 60, 23, 22));
             }
         }
         else if (gameScreen == "game")
@@ -730,8 +725,8 @@ function updateGameArea ()
                 {
                     score += 100;
                     bonus -= 100;
-                    if (bonus == 0) gameAudios [7].play ();
-                    else gameAudios [2].play ();
+                    if (bonus == 0) gameFiles ["audio"][7].play ();
+                    else gameFiles ["audio"][2].play ();
                     gameMap.startFrame = gameArea.frame;
                 }
                 if (bonus == 0 && gameArea.frame - gameMap.startFrame == 160)
@@ -739,7 +734,7 @@ function updateGameArea ()
                     if (score > highscore)
                     {
                         highscore = score;
-                        fileWrite ('user.bin');
+                        fileWrite ('files/user/user.bin');
                     }
                     level++;
                     gameLoadScreen ("game");
@@ -779,12 +774,18 @@ function updateGameArea ()
     gameArea.frame++;
 }
 
-function fileRead (file)
+function formatSize (loaded, size)
 {
-    let color = "red";
+    //let units = ['', 'K', 'M', 'G', 'T', 'P', 'E'];
+    //for (let i = 0; loaded >= 1024; i++) loaded /= 1024;
+    return (size < 1024 ? loaded + "/" + size + " B" : (loaded / 1024 < 10 ? Number ((loaded / 1024).toFixed (2)) : loaded / 1024 < 100 ? Number ((loaded / 1024).toFixed (1)) : Math.round (loaded / 1024)) + "/" + (size / 1024 < 10 ? Number ((size / 1024).toFixed (2)) : size / 1024 < 100 ? Number ((size / 1024).toFixed (1)) : Math.round (size / 1024)) + " KB") + " - " + Math.round (loaded / size * 100) + "%";
+}
+
+function fileRead (dir, file, text, size)
+{
     fs.readFile
     (
-        file,
+        dir + "/" + file,
         'utf8',
         (error, data) =>
         {
@@ -795,6 +796,7 @@ function fileRead (file)
                 if (!userData)
                 {
                     console.error ('Error decoding base64Url data.');
+                    gameText [text - 1].color = "#ff0000";
                     loadingErrors++;
                 }
                 else
@@ -803,6 +805,7 @@ function fileRead (file)
                     if (userData == undefined)
                     {
                         console.error ('Error parsing JSON data.');
+                        gameText [text - 1].color = "#ff0000";
                         loadingErrors++;
                     }
                     else
@@ -816,11 +819,12 @@ function fileRead (file)
                         userActions [9].keys = [controls [4].code];
                         userActions [10].keys = [controls [5].code];
                         userActions [11].keys = [controls [6].code];
-                        color = "#00FF00";
                     }
                 }
             }
-            gameText.push (new component ("text", file, color, Math.round (canvasWidth / 2), gameText [gameText.length - 1].y + 17, "center", 8));
+            gameText [text].src = file + " > " + formatSize (size, size);
+            gameText [text - 1].color = "#00FF00";
+            gameText [text - 1].width = 496;
             loading--;
         }
     );
@@ -830,7 +834,7 @@ function fileWrite (file)
 {
     fs.writeFile
     (
-        file,
+       file,
         encodeBase64Url
         (
             JSONstringify
@@ -869,10 +873,9 @@ function fileDelete (file)
     );
 }
 
-async function setIcon (file)
+async function setIcon (dir, file, text, size)
 {
-    let color = "#00FF00";
-    const pngBuffer = await fs.readFileSync (file);
+    const pngBuffer = await fs.readFileSync (dir + "/" + file);
     const png = await PNG.sync.read (pngBuffer);
     const { width, height, data } = png;
     try
@@ -881,37 +884,59 @@ async function setIcon (file)
     }
     catch (error)
     {
-        console.error ('Error loading icon:', error.message + '.');
-        color = "red";
+        console.error ('Error loading icon:', file + '.', error.message + '.');
+        gameText [text - 1].color = "#ff0000";
         loadingErrors++;
     }
-    gameText.push (new component ("text", file, color, Math.round (canvasWidth / 2), gameText [gameText.length - 1].y + 17, "center", 8));
+    gameText [text].src = file + " > " + formatSize (size, size);
+    gameText [text - 1].color = "#00FF00";
+    gameText [text - 1].width = 496;
     loading--;
 }
 
-async function loadImages (dir)
+async function imageLoad (gameFile, file, text, size)
 {
-    for (let gameImage = 0; gameImage < gameImages.length; gameImage++)
+    try
     {
-        let color = "#00FF00";
-        try
-        {
-            gameImages [gameImage] = await loadImage (dir + "/" + gameImages [gameImage]);
-        }
-        catch (error)
-        {
-            console.error ('Error loading picture:', error.message + '.');
-            color = "red";
-            loadingErrors++;
-        }
-        gameText.push (new component ("text", gameImages [gameImage].src, color, Math.round (canvasWidth / 2), gameText [gameText.length - 1].y + 17, "center", 8));
-        loading--;
+        gameFiles ["img"][gameFile] = await loadImage ("files/img/" + file);
+    }
+    catch (error)
+    {
+        console.error ('Error loading picture:', file + '.', error.message + '.');
+        gameText [text - 1].color = "#ff0000";
+        loadingErrors++;
+    }
+    gameText [text].src = file + " > " + formatSize (size, size);
+    gameText [text - 1].color = "#00FF00";
+    gameText [text - 1].width = 496;
+    loading--;
+}
+
+function loadSubdir (dir, subdir)
+{
+    gameFiles [subdir] = fs.readdirSync (dir + "/" + subdir);
+    loading += gameFiles [subdir].length;
+    for (let gameFile = 0; gameFile < gameFiles [subdir].length; gameFile++)
+    {
+        let size = fs.statSync (dir + "/" + subdir + "/" + gameFiles [subdir][gameFile]).size;
+        const lastY = gameText.length > 0 ? gameText [gameText.length - 1].y : 10;
+
+        gameText.push (new component ("rect", null, "#ffffff", Math.round (canvasWidth / 2) - 250, lastY + 14, 500, 15));
+        gameText.push (new component ("rect", null, "#ff8800", Math.round (canvasWidth / 2) - 248, lastY + 16, 0, 11));
+        gameText.push (new component ("text", gameFiles [subdir][gameFile] + " > " + formatSize (0, size), "#000000", Math.round (canvasWidth / 2), lastY + 17, "center", 8));
+        if (subdir == "audio") gameFiles [subdir][gameFile] = new audio (gameFiles [subdir][gameFile], size);
+        else if (subdir == "img") imageLoad (gameFile, gameFiles [subdir][gameFile], gameText.length - 1, size);
+        else if (gameFiles [subdir][gameFile] == "icon.png") setIcon (dir + "/" + subdir, "icon.png", gameText.length - 1, size);
+        else if (gameFiles [subdir][gameFile] == "user.bin") fileRead (dir + "/" + subdir, 'user.bin', gameText.length - 1, size);
     }
 }
 
-function loadAudios (dir)
+function loadDir (dir)
 {
-    for (let gameAudio = 0; gameAudio < gameAudios.length; gameAudio++) gameAudios [gameAudio] = new audio (dir + "/" + gameAudios [gameAudio]);
+    gameText.push (new component ("text", "loading...", "#ffffff", Math.round (canvasWidth / 2), 20, "center", 9));
+    gameText.push (new component ("text", "", null, Math.round (canvasWidth / 2), 30, "center", 9));
+    const subdirs = fs.readdirSync (dir);
+    for (let subdir = 0; subdir < subdirs.length; subdir++) loadSubdir (dir, subdirs [subdir]);
 }
 
 class AudioMixer
@@ -1004,7 +1029,7 @@ class AudioMixer
         } = {}
     )
     {
-        if (!this.device || !audioObj.loaded) return null;
+        if (!this.device || audioObj.loaded < audioObj.size) return null;
         const instance =
         {
             audio: audioObj,
@@ -1031,83 +1056,87 @@ class AudioMixer
 
 class audio
 {
-    constructor (source)
+    constructor (src, size)
     {
-        this.source = source;
-        this.loaded = false;
-        let color = "red";
-        fs.readFile
+        this.gameText = gameText.length - 1;
+        this.src = src;
+        this.size = size;
+        this.loaded = 0;
+        this.data = new Uint8Array ();
+        const reader = fs.createReadStream ("files/audio/" + this.src, { highWaterMark: 1024 });
+
+        reader.on
         (
-            this.source,
-            (error, data) =>
+            "error",
+            (error) =>
             {
-                if (error)
-                {
-                    console.error ('Error reading file:', error.message + '.');
-                    loadingErrors++;
-                }
-                else
-                {
-                    try
-                    {
-                        const wav = new WaveFile (data);
-                        wav.toBitDepth ('32f');
-                        if (wav.fmt.sampleRate !== mixer.sampleRate) wav.toSampleRate (mixer.sampleRate);
-                        const rawSamples = wav.getSamples (true, Float32Array);
-                        this.durationMs = Math.round (rawSamples.length / wav.fmt.numChannels / wav.fmt.sampleRate * 1000);
-                        if (wav.fmt.numChannels === 1 && mixer.channels === 2)
-                        {
-                            this.samples = new Float32Array (rawSamples.length * 2);
-                            for (let i = 0; i < rawSamples.length; i++)
-                            {
-                                this.samples [i * 2] = rawSamples [i];
-                                this.samples [i * 2 + 1] = rawSamples [i];
-                            }
-                        }
-                        else this.samples = rawSamples;
-                        if (this.samples.length === 0)
-                        {
-                            console.error ('Error loading audio:', this.source + '.');
-                            color = "red";
-                            loadingErrors++;
-                        }
-                        else
-                        {
-                            color = "#00FF00";
-                            this.loaded = true;
-                        }
-                    }
-                    catch (error)
-                    {
-                        console.error ('Error parsing WAV:', this.source, error.message);
-                        color = "red";
-                        loadingErrors++;
-                    }
-                }
-                const lastY = gameText.length > 0 ? gameText [gameText.length - 1].y : 10;
-                gameText.push (new component ("text", this.source, color, Math.round (canvasWidth / 2), lastY + 17, "center", 8));
-                loading--;
+                console.error ('Error reading file:', error.message + '.');
+                gameText [this.gameText - 1].color = "#ff0000";
+                loadingErrors++;
             }
         );
-        const reader = fs.createReadStream(this.source, {
-  highWaterMark: 1024
-});
 
-// Read and display the file data on console
-reader.on ("open", (file) => console.log(file));
+        reader.on
+        (
+            "data",
+            (chunk) =>
+            {
+                this.data = Buffer.concat ([this.data, chunk]);
+                this.loaded += chunk.length;
+                gameText [this.gameText - 1].width = Math.round (this.loaded / this.size * 496);
+                gameText [this.gameText].src = this.src + " > " + formatSize (this.loaded, this.size);
+            }
+        );
 
-reader.on("data", (chunk) => {
-  console.log(this.source + ": Got chunk of size:", chunk.length);
-});
-reader.on("end", () => console.log(this.source + ": File done"));
-
+        reader.on
+        (
+            "end",
+            () =>
+            {
+                try
+                {
+                    const wav = new WaveFile (this.data);
+                    wav.toBitDepth ('32f');
+                    if (wav.fmt.sampleRate !== mixer.sampleRate) wav.toSampleRate (mixer.sampleRate);
+                    const rawSamples = wav.getSamples (true, Float32Array);
+                    this.durationMs = Math.round (rawSamples.length / wav.fmt.numChannels / wav.fmt.sampleRate * 1000);
+                    if (wav.fmt.numChannels === 1 && mixer.channels === 2)
+                    {
+                        this.samples = new Float32Array (rawSamples.length * 2);
+                        for (let i = 0; i < rawSamples.length; i++)
+                        {
+                            this.samples [i * 2] = rawSamples [i];
+                            this.samples [i * 2 + 1] = rawSamples [i];
+                        }
+                    }
+                    else this.samples = rawSamples;
+                    if (this.samples.length === 0)
+                    {
+                        console.error ('Error loading audio:', this.src + '.');
+                        gameText [this.gameText - 1].color = "#ff0000";
+                        loadingErrors++;
+                    }
+                    else
+                    {
+                        gameText [this.gameText - 1].color = "#00FF00";
+                        loading--;
+                    }
+                }
+                catch (error)
+                {
+                    console.error ('Error parsing WAV:', this.src + '.', error.message + '.');
+                    gameText [this.gameText - 1].color = "#ff0000";
+                    loadingErrors++;
+                }
+            }
+        );
     }
 
     play (options = {})
     {
-        if (!this.loaded)
+        if (this.loaded < this.size)
         {
-            console.warn ('Audio not loaded yet:', this.source + '.');
+            console.warn ('Audio not loaded yet:', this.src + '.');
             return null;
         }
         return mixer.play (this, options);
@@ -1819,7 +1848,7 @@ class bolt
                             {
                                 this.speedY = -(this.speedY * this.bounce);
                                 this.bounced = gameFront [front].y;
-                                gameAudios [1].play ();
+                                gameFiles ["audio"][1].play ();
                             }
                         }
                     }
@@ -2851,7 +2880,7 @@ class mack
                                 gameFront.push (gameItems [this.item]);
                                 gameItems.splice (this.item, 1);
                                 this.item = null;
-                                gameAudios [0].play ();
+                                gameFiles ["audio"][0].play ();
                             }
                         }
                         else if (this.floor > 0 && gameItems [this.item].constructor.name == "rivet_gun" && gameItems [this.item].x == gameMap.x + 167 + gameMap.girderBreaks [this.floor - 1].girderBreak * 28 && gameMap.girderBreaks [this.floor - 1].girderPiece != null && gameFront [gameMap.girderBreaks [this.floor - 1].girderPiece].type < 3)
@@ -2859,7 +2888,7 @@ class mack
                             score += 50;
                             gameFront [gameMap.girderBreaks [this.floor - 1].girderPiece].type = 3;
                             gameMap.items--;
-                            gameAudios [3].play ();
+                            gameFiles ["audio"][3].play ();
                             if (gameMap.items == 0)
                             {
                                 levelCompleted = true;
@@ -3089,7 +3118,7 @@ class mack
                             }
                             if (this.jump != 0)
                             {
-                                gameAudios [6].play ();
+                                gameFiles ["audio"][6].play ();
                                 this.jumping = this.x;
                                 if (this.moveX == 0) this.speedY -= 2;
                                 else
@@ -3138,7 +3167,7 @@ class mack
                         else if (this.type == 7)
                         {
                             this.type = 8;
-                            gameAudios [9].play ();
+                            gameFiles ["audio"][9].play ();
                             gameMap.startFrame = gameArea.frame; 
                         }
                         else this.type = 4; 
@@ -3219,7 +3248,7 @@ class mack
                             if (score > highscore)
                             {
                                 highscore = score;
-                                fileWrite ('user.bin');
+                                fileWrite ('files/user/user.bin');
                             }
                             gameText.push (new component ("text", "Game over", "#ffffff", Math.round (gameMap.width / 2), 178, "center"));
                             gameMap.startFrame = gameArea.frame;
@@ -3744,8 +3773,8 @@ class component
         this.color = color;
         if (this.type == "image")
         {
-            this.src = "img/" + this.src;
-            this.image = gameImages.findIndex (image => image.src == this.src);
+            this.src = "files/img/" + this.src;
+            this.image = gameFiles ["img"].findIndex (image => image.src == this.src);
         }
         this.x = x;
         this.y = y;
@@ -3766,20 +3795,38 @@ class component
         this.update = function ()
         {
             let ctx = gameArea.ctx;
-            if (this.type == "image") ctx.drawImage (gameImages [this.image], this.x - Math.round (this.width / 2), this.y - Math.round (this.height / 2), this.width, this.height);
+            if (this.type == "image") ctx.drawImage (gameFiles ["img"][this.image], this.x - Math.round (this.width / 2), this.y - Math.round (this.height / 2), this.width, this.height);
             else if (this.type == "rect")
             {
                 ctx.beginPath ();
                 ctx.rect (this.x, this.y, this.width, this.height);
-                ctx.fillStyle = this.color;
-                ctx.fill ();
+                if (this.src == null)
+                {
+                    ctx.fillStyle = this.color;
+                    ctx.fill ();
+                }
+                else
+                {
+                    ctx.lineWidth = new Int (this.src);
+                    ctx.strokeStyle = this.color;
+                    ctx.stroke ();
+                }
             }
             else if (this.type == "circle")
             {
                 ctx.beginPath ();
                 ctx.arc (this.x, this.y, this.height, 0, 2 * Math.PI);
-                ctx.fillStyle = this.color;
-                ctx.fill ();
+                if (this.src == null)
+                {
+                    ctx.fillStyle = this.color;
+                    ctx.fill ();
+                }
+                else
+                {
+                    ctx.lineWidth = new Int (this.src);
+                    ctx.strokeStyle = this.color;
+                    ctx.stroke ();
+                }
             }
             else if (this.type == "text" || this.type == "value")
             {
@@ -4230,6 +4277,22 @@ class component
                             ctx.fillRect (6, 6, 2, 4);
                             ctx.fillRect (8, 8, 2, 4);
                             ctx.fillRect (10, 10, 2, 4);
+                        break;
+                        case "%":
+                            ctx.fillRect (2, 0, 2, 2);
+                            ctx.fillRect (0, 2, 2, 2);
+                            ctx.fillRect (4, 2, 2, 2);
+                            ctx.fillRect (2, 4, 2, 2);
+                            ctx.fillRect (0, 10, 2, 4);
+                            ctx.fillRect (2, 8, 2, 4);
+                            ctx.fillRect (4, 6, 2, 4);
+                            ctx.fillRect (6, 4, 2, 4);
+                            ctx.fillRect (8, 2, 2, 4);
+                            ctx.fillRect (10, 0, 2, 4);
+                            ctx.fillRect (8, 8, 2, 2);
+                            ctx.fillRect (6, 10, 2, 2);
+                            ctx.fillRect (10, 10, 2, 2);
+                            ctx.fillRect (8, 12, 2, 2);
                     }
                     if (this.direction == "vertical")
                     {
