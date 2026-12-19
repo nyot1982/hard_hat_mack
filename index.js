@@ -72,11 +72,9 @@ let windowWidth = 640,//sdl.video.displays [0].geometry.width,//640,
     gameItems = [],
     gameEnemies = [],
     gameText = [],
-    gameFiles =
-    {
-        audio: [],
-        img: []
-    },
+    gameFiles = {},
+    gameAudio = [],
+    gamePics = [],
     loading = 0,
     loadingErrors = 0,
     userActions =
@@ -423,8 +421,8 @@ function gameLoadScreen (screen)
             gameArea.canvas.width = canvasWidth;
             gameArea.canvas.height = canvasHeight;
             gameBack.push (new back ("#000000", 0, 0, canvasWidth, canvasHeight));
-            gameTitle = new component ("image", "title.png", "", Math.round (canvasWidth / 2), 46 * canvasHeight / 400, 362, 40);
-            gameText.push (new component ("text", "españa Node.js version by Marc Pinyot Gascón.", "#ffffff", Math.round (canvasWidth / 2), 96 * canvasHeight / 400, "center"));
+            gameTitle = new component ("img", "title.png", "", Math.round (canvasWidth / 2), 46 * canvasHeight / 400, 362, 40);
+            gameText.push (new component ("text", "Node.js version by Marc Pinyot Gascón.", "#ffffff", Math.round (canvasWidth / 2), 96 * canvasHeight / 400, "center"));
             gameText.push (new component ("text", "An original game design by", "#ffffff", Math.round (canvasWidth / 2), 152 * canvasHeight / 400, "center"));
             gameText.push (new component ("text", "Michael Abbot & Matthew Alexander.", "#ffffff", Math.round (canvasWidth / 2), gameText [1].y + 24, "center"));
             gameText.push (new component ("text", "Vandal", "#55ffff", Math.round (canvasWidth / 2) - 223, 220 * canvasHeight / 400));
@@ -438,8 +436,8 @@ function gameLoadScreen (screen)
             gameText.push (new component ("text", "Enter: Config", "#ff55ff", Math.round (canvasWidth / 2), gameText [10].y + 18, "center", 9));
             gameText.push (new component ("text", "Esc: Quit", "#ff55ff", Math.round (canvasWidth / 2), gameText [11].y + 18, "center", 9));
             gameText.push (new component ("text", "(C) 2026 nYoT", "#ffffff", canvasWidth - 40 * canvasWidth / 640 - 176, canvasHeight - 16 * canvasHeight / 400 - 14));
-            gameText.push (new component ("image", "electronic_arts.png", "", 40 * canvasWidth / 640 + 96, canvasHeight - 16 * canvasHeight / 400 - 33, 192, 66));
-            gameText.push (new component ("image", "keyboard.png", "", canvasWidth - 50, canvasHeight - 60, 30, 22));
+            gameText.push (new component ("img", "electronic_arts.png", "", 40 * canvasWidth / 640 + 96, canvasHeight - 16 * canvasHeight / 400 - 33, 192, 66));
+            gameText.push (new component ("img", "keyboard.png", "", canvasWidth - 50, canvasHeight - 60, 30, 22));
             break;
         case 'config':
             gameBack.push (new back ("#000000", 0, 0, canvasWidth, canvasHeight));
@@ -677,7 +675,7 @@ function generateGameMap ()
         player.item = null;
         player.gravity = gravity;
     }
-    gameFiles ["audio"][8].play ();
+    gameAudio [8].play ();
 }
 
 function updateGameArea ()
@@ -709,12 +707,12 @@ function updateGameArea ()
         for (let front = 0; front < gameFront.length; front++) gameFront [front].update ();
         if (gameScreen == "menu")
         {
-            if (gameController == null && gameText [gameText.length - 1].src != "files/img/keyboard.png") gameText.pop ();
+            if (gameController == null && gameText [gameText.length - 1].src != "keyboard.png") gameText.pop ();
             else if (gameController != null)
             {
-                if (gameController.device.type == "gamepad" && gameText [gameText.length - 1].src == "files/img/joystick.png" || gameController.device.type == "joystick" && gameText [gameText.length - 1].src == "files/img/gamepad.png") gameText.pop ();
-                if (gameController.device.type == "gamepad" && gameText [gameText.length - 1].src == "files/img/keyboard.png") gameText.push (new component ("image", "gamepad.png", "", canvasWidth - 100, canvasHeight - 60, 28, 22));
-                else if (gameController.device.type == "joystick" && gameText [gameText.length - 1].src == "files/img/keyboard.png") gameText.push (new component ("image", "joystick.png", "", canvasWidth - 95, canvasHeight - 60, 23, 22));
+                if (gameController.device.type == "gamepad" && gameText [gameText.length - 1].src == "joystick.png" || gameController.device.type == "joystick" && gameText [gameText.length - 1].src == "gamepad.png") gameText.pop ();
+                if (gameController.device.type == "gamepad" && gameText [gameText.length - 1].src == "keyboard.png") gameText.push (new component ("img", "gamepad.png", "", canvasWidth - 100, canvasHeight - 60, 28, 22));
+                else if (gameController.device.type == "joystick" && gameText [gameText.length - 1].src == "keyboard.png") gameText.push (new component ("img", "joystick.png", "", canvasWidth - 95, canvasHeight - 60, 23, 22));
             }
         }
         else if (gameScreen == "game")
@@ -725,8 +723,8 @@ function updateGameArea ()
                 {
                     score += 100;
                     bonus -= 100;
-                    if (bonus == 0) gameFiles ["audio"][7].play ();
-                    else gameFiles ["audio"][2].play ();
+                    if (bonus == 0) gameAudio [7].play ();
+                    else gameAudio [2].play ();
                     gameMap.startFrame = gameArea.frame;
                 }
                 if (bonus == 0 && gameArea.frame - gameMap.startFrame == 160)
@@ -778,14 +776,19 @@ function formatSize (loaded, size)
 {
     //let units = ['', 'K', 'M', 'G', 'T', 'P', 'E'];
     //for (let i = 0; loaded >= 1024; i++) loaded /= 1024;
-    return (size < 1024 ? loaded + "/" + size + " B" : (loaded / 1024 < 10 ? Number ((loaded / 1024).toFixed (2)) : loaded / 1024 < 100 ? Number ((loaded / 1024).toFixed (1)) : Math.round (loaded / 1024)) + "/" + (size / 1024 < 10 ? Number ((size / 1024).toFixed (2)) : size / 1024 < 100 ? Number ((size / 1024).toFixed (1)) : Math.round (size / 1024)) + " KB") + " · " + Math.round (loaded / size * 100) + "%";
+    return (size < 1024 ? loaded + "/" + size + " B" : (loaded / 1024 < 10 ? Number ((loaded / 1024).toFixed (2)) : loaded / 1024 < 100 ? Number ((loaded / 1024).toFixed (1)) : Math.round (loaded / 1024)) + "/" + (size / 1024 < 10 ? Number ((size / 1024).toFixed (2)) : size / 1024 < 100 ? Number ((size / 1024).toFixed (1)) : Math.round (size / 1024)) + " KB");
 }
 
-function fileRead (dir, file, text, size)
+function percentSize (loaded, size)
+{
+    return Math.round (loaded / size * 100) + "%";
+}
+
+function fileRead (dir, subdir, gameFile)
 {
     fs.readFile
     (
-        dir + "/" + file,
+        dir + "/" + subdir + "/" + gameFiles [subdir][gameFile].src,
         'utf8',
         (error, data) =>
         {
@@ -796,7 +799,7 @@ function fileRead (dir, file, text, size)
                 if (!userData)
                 {
                     console.error ('Error decoding base64Url data.');
-                    gameText [text - 1].color = "#ff0000";
+                    gameFiles [subdir][gameFile].status = false;
                     loadingErrors++;
                 }
                 else
@@ -805,7 +808,7 @@ function fileRead (dir, file, text, size)
                     if (userData == undefined)
                     {
                         console.error ('Error parsing JSON data.');
-                        gameText [text - 1].color = "#ff0000";
+                        gameFiles [subdir][gameFile].status = false;
                         loadingErrors++;
                     }
                     else
@@ -822,9 +825,7 @@ function fileRead (dir, file, text, size)
                     }
                 }
             }
-            gameText [text].src = file + " · " + formatSize (size, size);
-            gameText [text - 1].color = "#00cc00";
-            gameText [text - 1].width = 496;
+            gameFiles [subdir][gameFile].loaded = gameFiles [subdir][gameFile].size;
             loading--;
         }
     );
@@ -873,9 +874,9 @@ function fileDelete (file)
     );
 }
 
-async function setIcon (dir, file, text, size)
+async function setIcon (dir, subdir, gameFile)
 {
-    const pngBuffer = await fs.readFileSync (dir + "/" + file);
+    const pngBuffer = await fs.readFileSync (dir + "/" + subdir + "/" + gameFiles [subdir][gameFile].src);
     const png = await PNG.sync.read (pngBuffer);
     const { width, height, data } = png;
     try
@@ -884,49 +885,54 @@ async function setIcon (dir, file, text, size)
     }
     catch (error)
     {
-        console.error ('Error loading icon:', file + '.', error.message + '.');
-        gameText [text - 1].color = "#ff0000";
+        console.error ('Error loading icon:', gameFiles [subdir][gameFile].src + '.', error.message + '.');
+        gameFiles [subdir][gameFile].status = false;
         loadingErrors++;
     }
-    gameText [text].src = file + " · " + formatSize (size, size);
-    gameText [text - 1].color = "#00cc00";
-    gameText [text - 1].width = 496;
+    gameFiles [subdir][gameFile].loaded = gameFiles [subdir][gameFile].size;
     loading--;
 }
 
-async function imageLoad (dir, subdir, file, gameFile, text, size)
+async function imageLoad (dir, subdir, gameFile)
 {
     try
     {
-        gameFiles [subdir][gameFile] = await loadImage (dir + "/" + subdir + "/" + file);
+        gamePics [gameFile] = await loadImage (dir + "/" + subdir + "/" + gameFiles [subdir][gameFile].src);
     }
     catch (error)
     {
-        console.error ('Error loading picture:', file + '.', error.message + '.');
-        gameText [text - 1].color = "#ff0000";
+        console.error ('Error loading picture:', gameFiles [subdir][gameFile].src + '.', error.message + '.');
+        gameFiles [subdir][gameFile].status = false;
         loadingErrors++;
     }
-    gameText [text].src = file + " · " + formatSize (size, size);
-    gameText [text - 1].color = "#00cc00";
-    gameText [text - 1].width = 496;
+    gameFiles [subdir][gameFile].loaded = gameFiles [subdir][gameFile].size;
     loading--;
 }
 
 function loadSubdir (dir, subdir)
 {
-    gameFiles [subdir] = fs.readdirSync (dir + "/" + subdir);
-    loading += gameFiles [subdir].length;
-    for (let gameFile = 0; gameFile < gameFiles [subdir].length; gameFile++)
+    const files = fs.readdirSync (dir + "/" + subdir);
+    loading += files.length;
+    gameFiles [subdir] = [];
+    for (let gameFile = 0; gameFile < files.length; gameFile++)
     {
-        let size = fs.statSync (dir + "/" + subdir + "/" + gameFiles [subdir][gameFile]).size;
+        let size = fs.statSync (dir + "/" + subdir + "/" + files [gameFile]).size;
+        gameFiles [subdir][gameFile] =
+        {
+            src: files [gameFile],
+            size: size,
+            loaded: 0,
+            status: null
+        };
         const lastY = gameText.length > 0 ? gameText [gameText.length - 1].y : 10;
         gameText.push (new component ("rect", null, "#ffffff", Math.round (canvasWidth / 2) - 250, lastY + 14, 500, 15));
-        gameText.push (new component ("rect", null, "#ff8800", Math.round (canvasWidth / 2) - 248, lastY + 16, 0, 11));
-        gameText.push (new component ("text", gameFiles [subdir][gameFile] + " · " + formatSize (0, size), "#000000", Math.round (canvasWidth / 2), lastY + 17, "center", 8));
-        if (subdir == "audio") gameFiles [subdir][gameFile] = new audio (gameFiles [subdir][gameFile], size);
-        else if (subdir == "img") imageLoad (dir, subdir, gameFiles [subdir][gameFile], gameFile, gameText.length - 1, size);
-        else if (gameFiles [subdir][gameFile] == "icon.png") setIcon (dir + "/" + subdir, "icon.png", gameText.length - 1, size);
-        else if (gameFiles [subdir][gameFile] == "user.bin") fileRead (dir + "/" + subdir, 'user.bin', gameText.length - 1, size);
+        gameText.push (new component ("rect", { subdir: subdir, gameFile: gameFile, format: "width" }, "#ff8800", Math.round (canvasWidth / 2) - 248, lastY + 16, 496, 11));
+        gameText.push (new component ("text", { subdir: subdir, gameFile: gameFile, format: "size" }, "#000000", Math.round (canvasWidth / 2), lastY + 17, "center", 8));
+        gameText.push (new component ("text", { subdir: subdir, gameFile: gameFile, format: "percent" }, "#000000", canvasWidth - 75, lastY + 17, "right", 8));
+        if (subdir == "audio") gameAudio [gameFile] = new audio (dir, subdir, gameFile);
+        else if (subdir == "img") imageLoad (dir, subdir, gameFile);
+        else if (files [gameFile] == "icon.png") setIcon (dir, subdir, gameFile);
+        else if (files [gameFile] == "user.bin") fileRead (dir, subdir, gameFile);
     }
 }
 
@@ -1055,14 +1061,13 @@ class AudioMixer
 
 class audio
 {
-    constructor (src, size)
+    constructor (dir, subdir, gameFile)
     {
-        this.gameText = gameText.length - 1;
-        this.src = src;
-        this.size = size;
-        this.loaded = 0;
+        const reader = fs.createReadStream (dir + "/" + subdir + "/" + gameFiles [subdir][gameFile].src, { highWaterMark: 1024 });
+        this.dir = dir;
+        this.subdir = subdir;
+        this.gameFile = gameFile;
         this.data = new Uint8Array ();
-        const reader = fs.createReadStream ("files/audio/" + this.src, { highWaterMark: 1024 });
 
         reader.on
         (
@@ -1070,7 +1075,7 @@ class audio
             (error) =>
             {
                 console.error ('Error reading file:', error.message + '.');
-                gameText [this.gameText - 1].color = "#ff0000";
+                gameFiles [this.subdir][this.gameFile].status = false;
                 loadingErrors++;
             }
         );
@@ -1081,9 +1086,7 @@ class audio
             (chunk) =>
             {
                 this.data = Buffer.concat ([this.data, chunk]);
-                this.loaded += chunk.length;
-                gameText [this.gameText - 1].width = Math.round (this.loaded / this.size * 496);
-                gameText [this.gameText].src = this.src + " · " + formatSize (this.loaded, this.size);
+                gameFiles [this.subdir][this.gameFile].loaded += chunk.length;
             }
         );
 
@@ -1112,19 +1115,19 @@ class audio
                     if (this.samples.length === 0)
                     {
                         console.error ('Error loading audio:', this.src + '.');
-                        gameText [this.gameText - 1].color = "#ff0000";
+                        gameFiles [this.subdir][this.gameFile].status = false;
                         loadingErrors++;
                     }
                     else
                     {
-                        gameText [this.gameText - 1].color = "#00cc00";
+                        gameFiles [this.subdir][this.gameFile].status = true;
                         loading--;
                     }
                 }
                 catch (error)
                 {
                     console.error ('Error parsing WAV:', this.src + '.', error.message + '.');
-                    gameText [this.gameText - 1].color = "#ff0000";
+                    gameFiles [this.subdir][this.gameFile].status = false;
                     loadingErrors++;
                 }
             }
@@ -1133,7 +1136,7 @@ class audio
 
     play (options = {})
     {
-        if (this.loaded < this.size)
+        if (gameFiles [this.subdir][this.gameFile].loaded < gameFiles [this.subdir][this.gameFile].size)
         {
             console.warn ('Audio not loaded yet:', this.src + '.');
             return null;
@@ -1847,7 +1850,7 @@ class bolt
                             {
                                 this.speedY = -(this.speedY * this.bounce);
                                 this.bounced = gameFront [front].y;
-                                gameFiles ["audio"][1].play ();
+                                gameAudio [1].play ();
                             }
                         }
                     }
@@ -2879,7 +2882,7 @@ class mack
                                 gameFront.push (gameItems [this.item]);
                                 gameItems.splice (this.item, 1);
                                 this.item = null;
-                                gameFiles ["audio"][0].play ();
+                                gameAudio [0].play ();
                             }
                         }
                         else if (this.floor > 0 && gameItems [this.item].constructor.name == "rivet_gun" && gameItems [this.item].x == gameMap.x + 167 + gameMap.girderBreaks [this.floor - 1].girderBreak * 28 && gameMap.girderBreaks [this.floor - 1].girderPiece != null && gameFront [gameMap.girderBreaks [this.floor - 1].girderPiece].type < 3)
@@ -2887,7 +2890,7 @@ class mack
                             score += 50;
                             gameFront [gameMap.girderBreaks [this.floor - 1].girderPiece].type = 3;
                             gameMap.items--;
-                            gameFiles ["audio"][3].play ();
+                            gameAudio [3].play ();
                             if (gameMap.items == 0)
                             {
                                 levelCompleted = true;
@@ -3117,7 +3120,7 @@ class mack
                             }
                             if (this.jump != 0)
                             {
-                                gameFiles ["audio"][6].play ();
+                                gameAudio [6].play ();
                                 this.jumping = this.x;
                                 if (this.moveX == 0) this.speedY -= 2;
                                 else
@@ -3166,7 +3169,7 @@ class mack
                         else if (this.type == 7)
                         {
                             this.type = 8;
-                            gameFiles ["audio"][9].play ();
+                            gameAudio [9].play ();
                             gameMap.startFrame = gameArea.frame; 
                         }
                         else this.type = 4; 
@@ -3770,45 +3773,60 @@ class component
         this.type = type;
         this.src = src;
         this.color = color;
-        if (this.type == "image")
-        {
-            this.src = "files/img/" + this.src;
-            this.image = gameFiles ["img"].findIndex (image => image.src == this.src);
-        }
         this.x = x;
         this.y = y;
-        if (this.type == "text" || this.type == "value")
+        this.width = width;
+        this.height = height;
+
+        if (this.type == "img") this.image = gameFiles [this.type].findIndex (image => image.src == this.src);
+        else if (this.type == "text" || this.type == "value")
         {
-            this.direction = (width != null ? width : "left");
-            if (this.direction == "vertical") this.tildeY = 0;
-            else this.tildeY = 6;
-            if (this.type == "value") this.chars = (height != null ? height : 0);
-            else this.size = (height != null ? height : 12);
+            this.startX = this.x;
+            this.direction = (this.width != null ? this.width : "left");
+            if (this.type == "value") this.chars = (this.height != null ? this.height : 0);
+            else this.size = (this.height != null ? this.height : 12);
         }
-        else
+        else if (this.type == "rect" && this.src != null && typeof this.src === "object") 
         {
-            this.width = width;
-            this.height = height;
+            this.startWidth = this.width;
+            this.width = 0;
         }
 
         this.update = function ()
         {
             let ctx = gameArea.ctx;
-            if (this.type == "image") ctx.drawImage (gameFiles ["img"][this.image], this.x - Math.round (this.width / 2), this.y - Math.round (this.height / 2), this.width, this.height);
+            if (this.src != null && typeof this.src === "object") 
+            {
+                this.totalSize = gameFiles [this.src.subdir][this.src.gameFile].size;
+                this.loadedSize = gameFiles [this.src.subdir][this.src.gameFile].loaded;
+                this.fileStatus = gameFiles [this.src.subdir][this.src.gameFile].status;
+                if (this.src.format == "width")
+                {
+                    this.width = Math.round (this.loadedSize / this.totalSize * this.startWidth);
+                    if (this.fileStatus != null)
+                    {
+                        if (this.fileStatus) this.color = "#00cc00";
+                        else this.color = "#ff0000";
+                    }
+                }
+                else if (this.src.format == "size") this.text = gameFiles [this.src.subdir][this.src.gameFile].src + " · " + formatSize (this.loadedSize, this.totalSize);
+                else if (this.src.format == "percent") this.text = percentSize (this.loadedSize, this.totalSize);
+            }
+            if (this.type == "img") ctx.drawImage (gamePics [this.image], this.x - Math.round (this.width / 2), this.y - Math.round (this.height / 2), this.width, this.height);
             else if (this.type == "rect")
             {
                 ctx.beginPath ();
                 ctx.rect (this.x, this.y, this.width, this.height);
-                if (this.src == null)
+                if (this.src != null && typeof this.src !== "object")
                 {
-                    ctx.fillStyle = this.color;
-                    ctx.fill ();
+                    ctx.lineWidth = this.src;
+                    ctx.strokeStyle = this.color;
+                    ctx.stroke ();
                 }
                 else
                 {
-                    ctx.lineWidth = new Int (this.src);
-                    ctx.strokeStyle = this.color;
-                    ctx.stroke ();
+                    ctx.fillStyle = this.color;
+                    ctx.fill ();
                 }
             }
             else if (this.type == "circle")
@@ -3829,12 +3847,12 @@ class component
             }
             else if (this.type == "text" || this.type == "value")
             {
-                if (this.type == "text") this.text = this.src;
+                if (this.type == "text" && this.src != null && typeof this.src !== "object") this.text = this.src;
                 else if (this.type == "value")
                 {
                     eval ('this.text = ' + this.src + ';');
                     this.text = (this.text < 10 ? "0000" : this.text < 100 ? "000" : this.text < 1000 ? "00" : this.text < 10000 ? "0" : "") + this.text + "";
-                    this.text = this.text.substr (5 - this.chars, this.chars);
+                    this.text = this.text.substring (this.text.length - this.chars);
                 }
                 if (this.width) ctx.fillStyle = this.color;
                 else ctx.fillStyle = "transparent";
@@ -3845,32 +3863,35 @@ class component
                 ctx.scale (this.size / 12, this.size / 12);
                 for (let i = 0; i < this.text.length; i++)
                 {
-                    let char = this.text.substr (i, 1).toUpperCase (),
+                    let char = this.text.substring (i, i + 1).toUpperCase (),
                         width = 14,
                         height = 16;
 
                     if (char == "Á" || char == "É" || char == "Í" || char == "Ó" || char == "Ú")
                     {
-                        ctx.fillRect (6, 0 - this.tildeY, 4, 2);
-                        ctx.fillRect (4, 2 - this.tildeY, 4, 2);
+                        if (this.direction != "vertical") ctx.translate (0, -5);
+                        ctx.fillRect (6, 0, 4, 2);
+                        ctx.fillRect (4, 2, 4, 2);
+                        if (this.direction == "vertical") this.height += 5;
+                        ctx.translate (0, 5);
                     }
                     else if (char == "À" || char == "È" || char == "Ì" || char == "Ò" || char == "Ù")
                     {
-                        ctx.fillRect (2, 0 - this.tildeY, 4, 2);
-                        ctx.fillRect (4, 2 - this.tildeY, 4, 2);
-                    }
-                    else if (char == "Ç")
-                    {
-                        ctx.fillRect (4, 20 - this.tildeY, 3, 2);
-                        ctx.fillRect (6, 21 - this.tildeY, 3, 3);
-                        ctx.fillRect (3, 23 - this.tildeY, 5, 2);
+                        if (this.direction != "vertical") ctx.translate (0, -5);
+                        ctx.fillRect (2, 0, 4, 2);
+                        ctx.fillRect (4, 2, 4, 2);
+                        if (this.direction == "vertical") this.height += 5;
+                        ctx.translate (0, 5);
                     }
                     else if (char == "Ñ")
                     {
-                        ctx.fillRect (1, 0 - this.tildeY, 6, 2);
-                        ctx.fillRect (9, 0 - this.tildeY, 3, 2);
-                        ctx.fillRect (0, 2 - this.tildeY, 3, 2);
-                        ctx.fillRect (5, 2 - this.tildeY, 6, 2);
+                        if (this.direction != "vertical") ctx.translate (0, -5);
+                        ctx.fillRect (2, 0, 4, 2);
+                        ctx.fillRect (8, 0, 3, 2);
+                        ctx.fillRect (1, 2, 3, 2);
+                        ctx.fillRect (6, 2, 4, 2);
+                        if (this.direction == "vertical") this.height += 5;
+                        ctx.translate (0, 5);
                     }
                     switch (char)
                     {
@@ -4298,6 +4319,13 @@ class component
                             ctx.fillRect (10, 10, 2, 2);
                             ctx.fillRect (8, 12, 2, 2);
                     }
+                    if (char == "Ç")
+                    {
+                        ctx.fillRect (4, 14, 3, 2);
+                        ctx.fillRect (6, 15, 3, 3);
+                        ctx.fillRect (3, 17, 5, 2);
+                        height += 5;
+                    }
                     if (this.direction == "vertical")
                     {
                         this.height += height;
@@ -4312,7 +4340,8 @@ class component
                     }   
                 }
                 ctx.restore ();
-                if (this.direction == "center") this.x = Math.round (canvasWidth / 2) - Math.round (this.width / 2 * this.size / 12);
+                if (this.direction == "center") this.x = this.startX - Math.round (this.width / 2 * this.size / 12);
+                else if (this.direction == "right") this.x = this.startX  - Math.round (this.width * this.size / 12);
             }
         };
     }
