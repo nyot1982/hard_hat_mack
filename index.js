@@ -3789,6 +3789,8 @@ class component
             this.direction = (this.width != null ? this.width : "left");
             if (this.type == "value") this.chars = (this.height != null ? this.height : 0);
             else this.size = (this.height != null ? this.height : 12);
+            this.width = 0;
+            this.height = 0;
         }
         else if (this.type == "rect" && this.src != null && typeof this.src === "object") 
         {
@@ -3858,7 +3860,12 @@ class component
                     this.text = (this.text < 10 ? "0000" : this.text < 100 ? "000" : this.text < 1000 ? "00" : this.text < 10000 ? "0" : "") + this.text + "";
                     this.text = this.text.substring (this.text.length - this.chars);
                 }
-                if (this.width) ctx.fillStyle = this.color;
+                if (this.width > 0)
+                {
+                    if (this.direction == "center") this.x = this.startX - Math.round (this.width / 2 * this.size / 12);
+                    else if (this.direction == "right") this.x = this.startX  - Math.round (this.width * this.size / 12);
+                    ctx.fillStyle = this.color;
+                }
                 else ctx.fillStyle = "transparent";
                 this.width = 0;
                 this.height = 0;
@@ -4344,8 +4351,6 @@ class component
                     }   
                 }
                 ctx.restore ();
-                if (this.direction == "center") this.x = this.startX - Math.round (this.width / 2 * this.size / 12);
-                else if (this.direction == "right") this.x = this.startX  - Math.round (this.width * this.size / 12);
             }
         };
     }
