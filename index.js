@@ -827,6 +827,7 @@ function fileRead (dir, subdir, gameFile)
                 }
             }
             gameFiles [subdir][gameFile].loaded = gameFiles [subdir][gameFile].size;
+            gameFiles [subdir][gameFile].status = true; 
             loading--;
         }
     );
@@ -891,6 +892,7 @@ async function setIcon (dir, subdir, gameFile)
         loadingErrors++;
     }
     gameFiles [subdir][gameFile].loaded = gameFiles [subdir][gameFile].size;
+    gameFiles [subdir][gameFile].status = true; 
     loading--;
 }
 
@@ -907,6 +909,7 @@ async function imageLoad (dir, subdir, gameFile)
         loadingErrors++;
     }
     gameFiles [subdir][gameFile].loaded = gameFiles [subdir][gameFile].size;
+    gameFiles [subdir][gameFile].status = true; 
     loading--;
 }
 
