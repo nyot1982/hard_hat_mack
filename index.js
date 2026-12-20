@@ -13,7 +13,8 @@ let windowWidth = 640,//sdl.video.displays [0].geometry.width,//640,
             title: "Hard Hat Mack",
             width: windowWidth,
             height: windowHeight,
-            //fullscreen: true
+            resizable: false,
+            fullscreen: false//true
         }
     ),
     canvasWidth = windowWidth,
