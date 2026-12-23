@@ -785,52 +785,154 @@ function percentSize (loaded, size)
     return Math.round (loaded / size * 100) + "%";
 }
 
-function fileRead (dir, subdir, gameFile)
+function loadDir (dir)
 {
-    fs.readFile
-    (
-        dir + "/" + subdir + "/" + gameFiles [subdir][gameFile].src,
-        'utf8',
-        (error, data) =>
+    gameText.push (new component ("text", "loading...", "#ffffff", Math.round (canvasWidth / 2), 20, "center", 9));
+    gameText.push (new component ("text", "", null, Math.round (canvasWidth / 2), 30, "center", 9));
+    const subdirs = fs.readdirSync (dir);
+    for (let subdir = 0; subdir < subdirs.length; subdir++) loadSubdir (dir, subdirs [subdir]);
+}
+
+function loadSubdir (dir, subdir)
+{
+    const files = fs.readdirSync (dir + "/" + subdir);
+    loading += files.length;
+    gameFiles [subdir] = [];
+    for (let gameFile = 0; gameFile < files.length; gameFile++)
+    {
+        let size = fs.statSync (dir + "/" + subdir + "/" + files [gameFile]).size;
+        gameFiles [subdir][gameFile] =
         {
-            if (error) console.warn ('Error reading file:', error.message + '.');
-            else
-            {
-                let userData = decodeBase64Url (data);
-                if (!userData)
-                {
-                    console.error ('Error decoding base64Url data.');
-                    gameFiles [subdir][gameFile].status = false;
-                    loadingErrors++;
-                }
-                else
-                {
-                    userData = JSONparse (userData);
-                    if (userData == undefined)
-                    {
-                        console.error ('Error parsing JSON data.');
-                        gameFiles [subdir][gameFile].status = false;
-                        loadingErrors++;
-                    }
-                    else
-                    {
-                        highscore = userData.highscore;
-                        controls = userData.controls;
-                        userActions [5].keys = [controls [0].code];
-                        userActions [6].keys = [controls [1].code];
-                        userActions [7].keys = [controls [2].code];
-                        userActions [8].keys = [controls [3].code];
-                        userActions [9].keys = [controls [4].code];
-                        userActions [10].keys = [controls [5].code];
-                        userActions [11].keys = [controls [6].code];
-                    }
-                }
-            }
-            gameFiles [subdir][gameFile].loaded = gameFiles [subdir][gameFile].size;
+            src: files [gameFile],
+            size: size,
+            loaded: 0,
+            status: null
+        };
+        const lastY = gameText.length > 0 ? gameText [gameText.length - 1].y : 10;
+        gameText.push (new component ("rect", null, "#ffffff", Math.round (canvasWidth / 2) - 250, lastY + 14, 500, 15));
+        gameText.push (new component ("rect", { subdir: subdir, gameFile: gameFile, format: "width" }, "#ff8800", Math.round (canvasWidth / 2) - 248, lastY + 16, 496, 11));
+        gameText.push (new component ("text", { subdir: subdir, gameFile: gameFile, format: "size" }, "#000000", Math.round (canvasWidth / 2), lastY + 17, "center", 8));
+        gameText.push (new component ("text", { subdir: subdir, gameFile: gameFile, format: "percent" }, "#000000", canvasWidth - 75, lastY + 17, "right", 8));
+        fileStream (dir, subdir, gameFile);
+    }
+}
+
+function fileStream (dir, subdir, gameFile)
+{
+    const reader = fs.createReadStream (dir + "/" + subdir + "/" + gameFiles [subdir][gameFile].src, { highWaterMark: /*16 * */1024, encoding: gameFiles [subdir][gameFile].src == "user.bin" ? "utf-8" : "" });
+    let data = new Uint8Array ();
+
+    reader.on
+    (
+        "error",
+        (error) =>
+        {
+            console.error ('Error reading file:', error.message + '.');
+            gameFiles [subdir][gameFile].status = false;
+            loadingErrors++;
+        }
+    );
+
+    reader.on
+    (
+        "data",
+        (chunk) =>
+        {
+            if (gameFiles [subdir][gameFile].src == "user.bin") data += chunk;
+            else data = Buffer.concat ([data, chunk]);
+            gameFiles [subdir][gameFile].loaded += chunk.length;
+        }
+    );
+
+    reader.on
+    (
+        "end",
+        () =>
+        {
+            if (subdir == "audio") gameAudio [gameFile] = new audio (subdir, gameFile, data);
+            else if (subdir == "img") imageLoad (subdir, gameFile, data);
+            else if (gameFiles [subdir][gameFile].src == "icon.png") setIcon (subdir, gameFile, data);
+            else if (gameFiles [subdir][gameFile].src == "user.bin") fileRead (subdir, gameFile, data);
+        }
+    );
+}
+
+async function imageLoad (subdir, gameFile, data)
+{
+    try
+    {
+        gamePics [gameFile] = await loadImage (data);
+    }
+    catch (error)
+    {
+        console.error ('Error loading picture:', gameFiles [subdir][gameFile].src + '.', error.message + '.');
+        gameFiles [subdir][gameFile].status = false;
+        loadingErrors++;
+    }
+    gameFiles [subdir][gameFile].status = true; 
+    loading--;
+}
+
+async function setIcon (subdir, gameFile, pngBuffer)
+{
+    try
+    {
+        const png = PNG.sync.read (pngBuffer);
+        const { width, height, data } = png;
+        try
+        {
+            window.setIcon (width, height, width * 4, 'rgba32', data);
+        }
+        catch (error)
+        {
+            console.error ('Error loading icon:', gameFiles [subdir][gameFile].src + '.', error.message + '.');
+            gameFiles [subdir][gameFile].status = false;
+            loadingErrors++;
+        }
+        gameFiles [subdir][gameFile].status = true; 
+        loading--;
+    }
+    catch (error)
+    {
+        console.error ('Error importing PNG:', gameFiles [subdir][gameFile].src + '.', error.message + '.');
+        gameFiles [subdir][gameFile].status = false;
+        loadingErrors++;
+    }
+}
+
+function fileRead (subdir, gameFile, data)
+{
+    let userData = decodeBase64Url (data);
+    if (!userData)
+    {
+        console.error ('Error decoding base64Url data.');
+        gameFiles [subdir][gameFile].status = false;
+        loadingErrors++;
+    }
+    else
+    {
+        userData = JSONparse (userData);
+        if (userData == undefined)
+        {
+            console.error ('Error parsing JSON data.');
+            gameFiles [subdir][gameFile].status = false;
+            loadingErrors++;
+        }
+        else
+        {
+            highscore = userData.highscore;
+            controls = userData.controls;
+            userActions [5].keys = [controls [0].code];
+            userActions [6].keys = [controls [1].code];
+            userActions [7].keys = [controls [2].code];
+            userActions [8].keys = [controls [3].code];
+            userActions [9].keys = [controls [4].code];
+            userActions [10].keys = [controls [5].code];
+            userActions [11].keys = [controls [6].code];
             gameFiles [subdir][gameFile].status = true; 
             loading--;
         }
-    );
+    }           
 }
 
 function fileWrite (file)
@@ -876,76 +978,60 @@ function fileDelete (file)
     );
 }
 
-async function setIcon (dir, subdir, gameFile)
+class audio
 {
-    const pngBuffer = await fs.readFileSync (dir + "/" + subdir + "/" + gameFiles [subdir][gameFile].src);
-    const png = await PNG.sync.read (pngBuffer);
-    const { width, height, data } = png;
-    try
+    constructor (subdir, gameFile, data)
     {
-        await window.setIcon (width, height, width * 4, 'rgba32', data);
-    }
-    catch (error)
-    {
-        console.error ('Error loading icon:', gameFiles [subdir][gameFile].src + '.', error.message + '.');
-        gameFiles [subdir][gameFile].status = false;
-        loadingErrors++;
-    }
-    gameFiles [subdir][gameFile].loaded = gameFiles [subdir][gameFile].size;
-    gameFiles [subdir][gameFile].status = true; 
-    loading--;
-}
+        this.subdir = subdir;
+        this.gameFile = gameFile;
+        this.data = data;
 
-async function imageLoad (dir, subdir, gameFile)
-{
-    try
-    {
-        gamePics [gameFile] = await loadImage (dir + "/" + subdir + "/" + gameFiles [subdir][gameFile].src);
-    }
-    catch (error)
-    {
-        console.error ('Error loading picture:', gameFiles [subdir][gameFile].src + '.', error.message + '.');
-        gameFiles [subdir][gameFile].status = false;
-        loadingErrors++;
-    }
-    gameFiles [subdir][gameFile].loaded = gameFiles [subdir][gameFile].size;
-    gameFiles [subdir][gameFile].status = true; 
-    loading--;
-}
-
-function loadSubdir (dir, subdir)
-{
-    const files = fs.readdirSync (dir + "/" + subdir);
-    loading += files.length;
-    gameFiles [subdir] = [];
-    for (let gameFile = 0; gameFile < files.length; gameFile++)
-    {
-        let size = fs.statSync (dir + "/" + subdir + "/" + files [gameFile]).size;
-        gameFiles [subdir][gameFile] =
+        try
         {
-            src: files [gameFile],
-            size: size,
-            loaded: 0,
-            status: null
-        };
-        const lastY = gameText.length > 0 ? gameText [gameText.length - 1].y : 10;
-        gameText.push (new component ("rect", null, "#ffffff", Math.round (canvasWidth / 2) - 250, lastY + 14, 500, 15));
-        gameText.push (new component ("rect", { subdir: subdir, gameFile: gameFile, format: "width" }, "#ff8800", Math.round (canvasWidth / 2) - 248, lastY + 16, 496, 11));
-        gameText.push (new component ("text", { subdir: subdir, gameFile: gameFile, format: "size" }, "#000000", Math.round (canvasWidth / 2), lastY + 17, "center", 8));
-        gameText.push (new component ("text", { subdir: subdir, gameFile: gameFile, format: "percent" }, "#000000", canvasWidth - 75, lastY + 17, "right", 8));
-        if (subdir == "audio") gameAudio [gameFile] = new audio (dir, subdir, gameFile);
-        else if (subdir == "img") imageLoad (dir, subdir, gameFile);
-        else if (files [gameFile] == "icon.png") setIcon (dir, subdir, gameFile);
-        else if (files [gameFile] == "user.bin") fileRead (dir, subdir, gameFile);
+            const wav = new WaveFile (this.data);
+            wav.toBitDepth ('32f');
+            if (wav.fmt.sampleRate !== mixer.sampleRate) wav.toSampleRate (mixer.sampleRate);
+            const rawSamples = wav.getSamples (true, Float32Array);
+            this.durationMs = Math.round (rawSamples.length / wav.fmt.numChannels / wav.fmt.sampleRate * 1000);
+            if (wav.fmt.numChannels === 1 && mixer.channels === 2)
+            {
+                this.samples = new Float32Array (rawSamples.length * 2);
+                for (let i = 0; i < rawSamples.length; i++)
+                {
+                    this.samples [i * 2] = rawSamples [i];
+                    this.samples [i * 2 + 1] = rawSamples [i];
+                }
+            }
+            else this.samples = rawSamples;
+            if (this.samples.length === 0)
+            {
+                console.error ('Error loading audio:', gameFiles [this.subdir][this.gameFile].src + '.');
+                gameFiles [this.subdir][this.gameFile].status = false;
+                loadingErrors++;
+            }
+            else
+            {
+                gameFiles [this.subdir][this.gameFile].status = true;
+                loading--;
+            }
+        }
+        catch (error)
+        {
+            console.error ('Error parsing WAV:', gameFiles [this.subdir][this.gameFile].src + '.', error.message + '.');
+            gameFiles [this.subdir][this.gameFile].status = false;
+            loadingErrors++;
+        }
     }
-}
-
-function loadDir (dir)
-{
-    gameText.push (new component ("text", "loading...", "#ffffff", Math.round (canvasWidth / 2), 20, "center", 9));
-    gameText.push (new component ("text", "", null, Math.round (canvasWidth / 2), 30, "center", 9));
-    const subdirs = fs.readdirSync (dir);
-    for (let subdir = 0; subdir < subdirs.length; subdir++) loadSubdir (dir, subdirs [subdir]);
+                
+    play (options = {})
+    {
+        if (gameFiles [this.subdir][this.gameFile].loaded < gameFiles [this.subdir][this.gameFile].size)
+        {
+            console.warn ('Audio not loaded yet:', gameFiles [this.subdir][this.gameFile].src + '.');
+            return null;
+        }
+        return mixer.play (this, options);
+    }
 }
 
 class AudioMixer
@@ -1060,92 +1146,6 @@ class AudioMixer
     {
         clearInterval (this.interval);
         if (this.device && !this.device.closed) this.device.close ();
-    }
-}
-
-class audio
-{
-    constructor (dir, subdir, gameFile)
-    {
-        const reader = fs.createReadStream (dir + "/" + subdir + "/" + gameFiles [subdir][gameFile].src, { highWaterMark: 1024 });
-        this.dir = dir;
-        this.subdir = subdir;
-        this.gameFile = gameFile;
-        this.data = new Uint8Array ();
-
-        reader.on
-        (
-            "error",
-            (error) =>
-            {
-                console.error ('Error reading file:', error.message + '.');
-                gameFiles [this.subdir][this.gameFile].status = false;
-                loadingErrors++;
-            }
-        );
-
-        reader.on
-        (
-            "data",
-            (chunk) =>
-            {
-                this.data = Buffer.concat ([this.data, chunk]);
-                gameFiles [this.subdir][this.gameFile].loaded += chunk.length;
-            }
-        );
-
-        reader.on
-        (
-            "end",
-            () =>
-            {
-                try
-                {
-                    const wav = new WaveFile (this.data);
-                    wav.toBitDepth ('32f');
-                    if (wav.fmt.sampleRate !== mixer.sampleRate) wav.toSampleRate (mixer.sampleRate);
-                    const rawSamples = wav.getSamples (true, Float32Array);
-                    this.durationMs = Math.round (rawSamples.length / wav.fmt.numChannels / wav.fmt.sampleRate * 1000);
-                    if (wav.fmt.numChannels === 1 && mixer.channels === 2)
-                    {
-                        this.samples = new Float32Array (rawSamples.length * 2);
-                        for (let i = 0; i < rawSamples.length; i++)
-                        {
-                            this.samples [i * 2] = rawSamples [i];
-                            this.samples [i * 2 + 1] = rawSamples [i];
-                        }
-                    }
-                    else this.samples = rawSamples;
-                    if (this.samples.length === 0)
-                    {
-                        console.error ('Error loading audio:', this.src + '.');
-                        gameFiles [this.subdir][this.gameFile].status = false;
-                        loadingErrors++;
-                    }
-                    else
-                    {
-                        gameFiles [this.subdir][this.gameFile].status = true;
-                        loading--;
-                    }
-                }
-                catch (error)
-                {
-                    console.error ('Error parsing WAV:', this.src + '.', error.message + '.');
-                    gameFiles [this.subdir][this.gameFile].status = false;
-                    loadingErrors++;
-                }
-            }
-        );
-    }
-
-    play (options = {})
-    {
-        if (gameFiles [this.subdir][this.gameFile].loaded < gameFiles [this.subdir][this.gameFile].size)
-        {
-            console.warn ('Audio not loaded yet:', this.src + '.');
-            return null;
-        }
-        return mixer.play (this, options);
     }
 }
 
